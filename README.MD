@@ -70,6 +70,11 @@ trash (with a RAW twin stacked under them). **Keep all** and photos you untick a
 photos you edit, trash elsewhere or trash through another suggestion drop out. Screenshots, videos and
 edits are never offered.
 
+When you delete a photo (or move it to the trash) outside the app, its suggestions are removed and count
+as dismissed, so the learner takes the same "no" from it as from **Dismiss**. Photos trashed because a
+suggestion of their subject was applied don't count as a dismissal. The check runs with every poll
+(while no save is running) and right before a notification goes out.
+
 With `RAW_EDITS=1` edits render from a Pixel photo's RAW twin when its camera look can be matched,
 taking the camera JPEG's fine detail (the phone's burst merge and deblur, which the DNG lacks), and
 Apply keeps the RAW as the original (with the edit history and the fitted look) with the camera
@@ -93,13 +98,16 @@ Models (≈330 MB, all permissively licensed, pinned by sha256) are downloaded i
 
 ## Notifications
 
-Once a batch of uploads has been worked through (no new-asset or suggestion jobs left, subjects
-prepared), the app sends one push notification through Gotify at
+Uploads are processed as they arrive, but the push notification waits: it goes out 24 hours after
+the first new suggestion (or cleanup photo) was processed, once no batch is being worked through (no
+new-asset or suggestion jobs left, subjects prepared), and covers everything that came in since. For
+example, uploads at 1 PM, 3 PM, 5 PM and 7 PM that give 1, 1, 0 and 2 suggestions lead to one
+notification at about 1 PM the next day (checked with every 15-minute poll). It is sent through Gotify at
 [notifications.by.vincent.mahn.ke](https://notifications.by.vincent.mahn.ke): "X new photo suggestions -
-Tap to open and review!", where X counts the new cards (one per subject, plus one for the cleanup card
-when it has new photos). Tapping it opens the app. Each suggestion is announced once; a failed send is
-retried after the next poll. Suggestions prepared from the web app's own "prepare" button are not
-announced.
+Tap to open and review!", where X counts the new cards that are still open (one per subject, plus one for
+the cleanup card when it has new photos). Tapping it opens the app. Each suggestion is announced once; a
+failed send is retried after the next poll. Suggestions prepared from the web app's own "prepare" button
+are not announced.
 
 Set up: create an application (e.g. "editor.photos") in Gotify and store its token as the repository
 secret `GOTIFY_TOKEN`; the deploy passes it to the container. Without it notifications are off. All

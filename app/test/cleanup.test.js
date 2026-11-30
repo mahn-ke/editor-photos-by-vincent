@@ -9,7 +9,7 @@ import { after, before, test } from 'node:test';
 import { createImmichClient } from '../src/immich.js';
 import { createLearner } from '../src/learn.js';
 import { pixelStats } from '../src/ml/grader.js';
-import { createAnnouncer, createNotifier, suggestionsMessage } from '../src/notify.js';
+import { createAnnouncer, createNotifier, NOTIFY_DELAY_MS, suggestionsMessage } from '../src/notify.js';
 import { armPriors, createSuggester } from '../src/suggest.js';
 import { FAKE_USER, generateLibrary, startFakeImmich } from './fake-immich.js';
 import { silentLog } from './helpers.js';
@@ -22,12 +22,12 @@ const grader = {
     judge: () => ({ improved: false, gain: 0, reasons: [], aesthetic: 0 }),
 };
 
-let fake, suggester, clock, db;
+let fake, suggester, clock, db, learner;
 before(async () => {
     fake = await startFakeImmich({ library: generateLibrary({ months: 1, now: new Date('2026-11-18T12:00:00Z') }) });
     db = new DatabaseSync(':memory:');
     clock = Date.UTC(2026, 10, 18, 12);
-    const learner = createLearner({ db, priors: armPriors(), now: () => clock });
+    learner = createLearner({ db, priors: armPriors(), now: () => clock });
     // Plain grey previews: no horizon to straighten, whatever fonts the fake draws with
     const grey = await sharp({ create: { width: 600, height: 400, channels: 3, background: '#808080' } }).jpeg().toBuffer();
     const immich = { ...createImmichClient({ baseUrl: fake.url }), media: async () => new Response(grey, { headers: { 'content-type': 'image/jpeg' } }) };
@@ -76,7 +76,8 @@ test('edited, trashed and dismissed candidates drop out; screenshots and videos 
     assert.equal(suggester.greeting(FAKE_USER.id).cleanup, null);
 });
 
-test('one notification per settled batch, counting suggestion cards and the cleanup card', async () => {
+// A Gotify stand-in that records what it was sent
+async function startGotify() {
     const sent = [];
     const server = http.createServer((req, res) => {
         let body = '';
@@ -87,9 +88,18 @@ test('one notification per settled batch, counting suggestion cards and the clea
         });
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    return { sent, url: `http://127.0.0.1:${server.address().port}`, close: () => new Promise(resolve => server.close(resolve)) };
+}
+
+const insertSuggestion = (id, assetId, { uploadedAt = clock - 3600e3, computedAt = clock, embedding = null, scores = '{}' } = {}) => db.prepare(`INSERT INTO suggestions (id, user_id, asset_id, uploaded_at, computed_at, status, arm, name, recipe, why, gain, features, scores, rank, embedding, subject_at)
+    VALUES (?, ?, ?, ?, ?, 'ready', 'a', 'Look', '{}', '', 0.3, '[]', ?, 0, ?, 1)`).run(id, FAKE_USER.id, assetId, uploadedAt, computedAt, scores, embedding ? JSON.stringify(embedding) : null);
+
+test('one notification per settled batch, a day after the first new suggestion, counting suggestion cards and the cleanup card', async () => {
+    const gotify = await startGotify();
+    const { sent } = gotify;
     try {
-        const notifier = createNotifier({ url: `http://127.0.0.1:${server.address().port}`, token: 'app-token', log: silentLog });
-        const announce = createAnnouncer({ suggester, notifier, baseUrl: 'https://editor.example', log: silentLog });
+        const notifier = createNotifier({ url: gotify.url, token: 'app-token', log: silentLog });
+        const announce = createAnnouncer({ suggester, notifier, baseUrl: 'https://editor.example', now: () => clock, log: silentLog });
         const [photo] = photos();
         await suggester.process(FAKE_USER.id, 't', photo.id); // a new cleanup candidate
         // …and three suggestions with their subjects prepared: two cards
@@ -100,7 +110,9 @@ test('one notification per settled batch, counting suggestion cards and the clea
         insert.run('n3', FAKE_USER.id, 'skyline', clock - 3600e3, clock, JSON.stringify([0, 1, 0]));
 
         assert.equal(await announce(FAKE_USER.id, { suggest: 2, subjects: 1 }), 'busy', 'waits for the batch to settle');
+        assert.equal(await announce(FAKE_USER.id, { subjects: 1, poll: 1 }), 'waiting', 'waits a day after the first new suggestion');
         assert.equal(sent.length, 0);
+        clock += NOTIFY_DELAY_MS;
         assert.equal(await announce(FAKE_USER.id, { subjects: 1, poll: 1 }), 'sent');
         assert.equal(sent.length, 1);
         assert.equal(sent[0].url, '/message');
@@ -112,8 +124,80 @@ test('one notification per settled batch, counting suggestion cards and the clea
         assert.equal(sent.length, 1);
         assert.equal(suggestionsMessage(1), '1 new photo suggestion - Tap to open and review!');
     } finally {
-        await new Promise(resolve => server.close(resolve));
+        await gotify.close();
     }
+});
+
+test('uploads over a day end up in one notification, sent 24 hours after the first suggestion', async () => {
+    const gotify = await startGotify();
+    try {
+        const notifier = createNotifier({ url: gotify.url, token: 'app-token', log: silentLog });
+        const announce = createAnnouncer({ suggester, notifier, baseUrl: 'https://editor.example', now: () => clock, log: silentLog });
+        const start = clock;
+        const hours = h => start + h * 3600e3;
+        // 1 PM: one suggestion, 3 PM: one, 5 PM: none, 7 PM: two (different subjects each)
+        const batches = [[0, [[1, 0, 0, 0]]], [2, [[0, 1, 0, 0]]], [4, []], [6, [[0, 0, 1, 0], [0, 0, 0, 1]]]];
+        let n = 0;
+        for (const [h, embeddings] of batches) {
+            clock = hours(h);
+            for (const embedding of embeddings) insertSuggestion(`day-${n}`, `day-asset-${n++}`, { uploadedAt: clock, embedding });
+            assert.equal(await announce(FAKE_USER.id, {}), 'waiting');
+        }
+        clock = hours(23.75);
+        assert.equal(await announce(FAKE_USER.id, {}), 'waiting');
+        assert.equal(gotify.sent.length, 0);
+        clock = hours(24);
+        assert.equal(await announce(FAKE_USER.id, {}), 'sent');
+        assert.deepEqual(gotify.sent.map(m => m.body.message), ['4 new photo suggestions - Tap to open and review!']);
+        assert.equal(await announce(FAKE_USER.id, {}), 'nothing');
+
+        // The next suggestion starts a new day
+        clock = hours(25);
+        insertSuggestion('day-next', 'day-asset-next', { uploadedAt: clock, embedding: [0.5, 0.5, 0.5, 0.5] });
+        assert.equal(await announce(FAKE_USER.id, {}), 'waiting');
+        clock = hours(49);
+        let swept = false;
+        assert.equal(await announce(FAKE_USER.id, {}, { beforeSend: async () => { swept = true; } }), 'sent');
+        assert.ok(swept, 'deleted photos are checked right before sending');
+        assert.equal(gotify.sent.at(-1).body.message, '1 new photo suggestion - Tap to open and review!');
+    } finally {
+        await gotify.close();
+    }
+});
+
+test('deleting a photo removes its suggestions and counts as a dismissal; photos trashed by applying a suggestion do not', async () => {
+    // Earlier tests' suggestions point at made-up photos
+    db.prepare("UPDATE suggestions SET status = 'superseded' WHERE status = 'ready'").run();
+    db.prepare("UPDATE cleanup_candidates SET status = 'kept' WHERE status = 'ready'").run();
+    const [deleted, trashed, kept, applied, member, candidate] = photos();
+    const scores = JSON.stringify({ base: { aesthetic: 5 }, candidate: { aesthetic: 5.5 } });
+    insertSuggestion('del-1', deleted.id, { uploadedAt: clock, scores });
+    insertSuggestion('del-2', deleted.id, { uploadedAt: clock, scores });
+    insertSuggestion('trash-1', trashed.id, { uploadedAt: clock, scores });
+    insertSuggestion('keep-1', kept.id, { uploadedAt: clock, scores });
+    insertSuggestion('applied-1', applied.id, { uploadedAt: clock, scores });
+    insertSuggestion('member-1', member.id, { uploadedAt: clock, scores });
+    db.prepare("UPDATE suggestions SET status = 'applied', subject = ? WHERE id = 'applied-1'").run(JSON.stringify({ keep: applied.id, ids: [member.id] }));
+    db.prepare('INSERT INTO cleanup_candidates (user_id, asset_id, added_at) VALUES (?, ?, ?)').run(FAKE_USER.id, candidate.id, clock);
+    const dismissalsBefore = db.prepare("SELECT COUNT(*) AS n FROM feedback_events WHERE action = 'dismissed'").get().n;
+
+    fake.assets.delete(deleted.id); // deleted for good
+    trashed.isTrashed = true;
+    member.isTrashed = true; // trashed by the apply of its subject
+    candidate.isTrashed = true;
+    const result = await suggester.sweepDeleted(FAKE_USER.id, 't');
+    assert.deepEqual(result, { dismissed: 3, retired: 1, cleanup: 1 });
+
+    const status = id => db.prepare('SELECT status FROM suggestions WHERE id = ?').get(id).status;
+    assert.deepEqual(['del-1', 'del-2', 'trash-1', 'keep-1', 'member-1'].map(status), ['deleted', 'deleted', 'deleted', 'ready', 'superseded']);
+    assert.equal(suggester.preview(FAKE_USER.id, 'del-1', 'before'), null);
+    const events = db.prepare("SELECT * FROM feedback_events WHERE action = 'dismissed'").all().slice(dismissalsBefore);
+    assert.equal(events.length, 3, 'the learner sees them as dismissed');
+    assert.deepEqual(new Set(events.map(e => e.asset_id)), new Set([deleted.id, trashed.id]));
+    assert.equal(JSON.parse(events[0].detail).implicit, 'photo-deleted');
+    assert.ok(!suggester.forAsset(FAKE_USER.id, trashed.id).length);
+    assert.equal(db.prepare('SELECT status FROM cleanup_candidates WHERE asset_id = ?').get(candidate.id).status, 'gone');
+    assert.deepEqual(await suggester.sweepDeleted(FAKE_USER.id, 't'), { dismissed: 0, retired: 0, cleanup: 0 }, 'each one counts once');
 });
 
 test('without a Gotify token nothing is sent, and old suggestions are not announced later', async () => {

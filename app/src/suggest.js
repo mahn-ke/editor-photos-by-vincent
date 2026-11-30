@@ -103,13 +103,22 @@ export function createSuggester({ db, immich, grader, learner, dataDir, rawServi
         setNotified: db.prepare('UPDATE suggestions SET notified_at = ? WHERE id = ?'),
         addCleanup: db.prepare("INSERT OR IGNORE INTO cleanup_candidates (user_id, asset_id, added_at) VALUES (?, ?, ?)"),
         cleanupReady: db.prepare("SELECT asset_id FROM cleanup_candidates WHERE user_id = ? AND status = 'ready' ORDER BY added_at DESC, asset_id"),
-        cleanupUnnotified: db.prepare("SELECT asset_id FROM cleanup_candidates WHERE user_id = ? AND status = 'ready' AND notified_at IS NULL"),
+        // With the time each one was processed: the notification waits for the oldest
+        cleanupUnnotified: db.prepare(`SELECT c.asset_id, s.processed_at FROM cleanup_candidates c
+            LEFT JOIN suggestion_assets s ON s.user_id = c.user_id AND s.asset_id = c.asset_id
+            WHERE c.user_id = ? AND c.status = 'ready' AND c.notified_at IS NULL`),
         cleanupNotified: db.prepare('UPDATE cleanup_candidates SET notified_at = ? WHERE user_id = ? AND asset_id = ?'),
         cleanupStatus: db.prepare("UPDATE cleanup_candidates SET status = ? WHERE user_id = ? AND asset_id = ? AND status = 'ready'"),
+        readySince: db.prepare("SELECT * FROM suggestions WHERE user_id = ? AND status = 'ready' AND uploaded_at >= ?"),
+        appliedSubjects: db.prepare("SELECT subject FROM suggestions WHERE user_id = ? AND status IN ('applying', 'applied') AND subject IS NOT NULL AND uploaded_at >= ?"),
     };
     const previewDir = path.join(dataDir === ':memory:' ? path.join(process.cwd(), 'data') : dataDir, 'suggestions');
     mkdirSync(previewDir, { recursive: true });
     const previewFile = (id, which) => path.join(previewDir, `${id}-${which}.jpg`);
+    const dropPreviews = (id) => {
+        rmSync(previewFile(id, 'before'), { force: true });
+        rmSync(previewFile(id, 'after'), { force: true });
+    };
 
     async function loadPreview(auth, assetId) {
         const response = await immich.media(auth, assetId, 'preview');
@@ -337,12 +346,15 @@ export function createSuggester({ db, immich, grader, learner, dataDir, rawServi
 
     // What is new since the last notification: one per subject card, plus one for the cleanup
     // card if it has new photos. `markNotified(pending)` once the notification went out.
+    // `since`: when the oldest of them was processed (null when there is nothing new).
     function pendingNotification(userId) {
         const rows = q.unnotified.all(userId);
         const recent = rows.filter(r => r.uploaded_at >= now() - WINDOWS.at(-1)[0]);
-        const cleanupIds = q.cleanupUnnotified.all(userId).map(r => r.asset_id);
+        const cleanup = q.cleanupUnnotified.all(userId);
+        const cleanupIds = cleanup.map(r => r.asset_id);
         const count = bestPerSubject(recent).size + (cleanupIds.length ? 1 : 0);
-        return { count, suggestionIds: rows.map(r => r.id), cleanupIds };
+        const times = [...recent.map(r => r.computed_at), ...cleanup.map(r => r.processed_at ?? now())];
+        return { count, since: count ? Math.min(...times) : null, suggestionIds: rows.map(r => r.id), cleanupIds };
     }
 
     function markNotified(userId, { suggestionIds, cleanupIds }) {
@@ -502,12 +514,65 @@ export function createSuggester({ db, immich, grader, learner, dataDir, rawServi
 
     // ---- Feedback ----
 
+    // What the learner gets from a dismissal: the arm was a "no" and the original beat the edit
+    function recordDismissal(userId, row, extra = {}) {
+        const pair = row.scores?.base && row.scores?.candidate ? { winner: row.scores.base, loser: row.scores.candidate } : undefined;
+        learner.record(userId, { action: 'dismissed', arm: row.arm, assetId: row.asset_id, x: row.features, detail: { ...extra, pair } });
+    }
+
     function dismiss(userId, id) {
         const row = get(userId, id);
         if (!row || row.status !== 'ready') return false;
         q.setStatus.run('dismissed', id);
-        learner.record(userId, { action: 'dismissed', arm: row.arm, assetId: row.asset_id, x: row.features, detail: { pair: { winner: row.scores.base, loser: row.scores.candidate } } });
+        recordDismissal(userId, row);
         return true;
+    }
+
+    // Photos deleted (or moved to the trash) outside the app: their suggestions are removed and
+    // count as dismissed, so the learner learns from it what a manual dismissal would teach it.
+    // Photos trashed because a suggestion of their subject was applied are not a "no": their
+    // suggestions are just retired. Cleanup candidates that left the library drop out. Only a
+    // definite answer from Immich (not found, or in the trash) counts; other errors change nothing.
+    // The caller makes sure no save is running (a save may be trashing photos right now).
+    async function sweepDeleted(userId, auth) {
+        const since = now() - WINDOWS.at(-1)[0];
+        const rows = q.readySince.all(userId, since);
+        const cleanupIds = q.cleanupReady.all(userId).map(r => r.asset_id);
+        const fromApplied = new Set();
+        for (const { subject } of q.appliedSubjects.all(userId, since)) {
+            const value = JSON.parse(subject);
+            for (const id of Array.isArray(value) ? value : value.ids ?? []) fromApplied.add(id);
+        }
+        const gone = new Set();
+        for (const id of new Set([...rows.map(r => r.asset_id), ...cleanupIds])) {
+            const isGone = await immich.asset(auth, id).then(asset => Boolean(asset.isTrashed), (error) => {
+                if (error.name === 'ImmichUnauthorized') throw error;
+                // Immich answers 400 for an asset that does not exist (or is not yours)
+                return error.status === 404 || error.status === 400;
+            });
+            if (isGone) gone.add(id);
+        }
+        const result = { dismissed: 0, retired: 0, cleanup: 0 };
+        for (const row of rows) {
+            if (!gone.has(row.asset_id)) continue;
+            if (fromApplied.has(row.asset_id)) {
+                q.setStatus.run('superseded', row.id);
+                result.retired++;
+                continue;
+            }
+            q.setStatus.run('deleted', row.id);
+            dropPreviews(row.id);
+            recordDismissal(userId, { ...row, features: JSON.parse(row.features), scores: JSON.parse(row.scores) }, { implicit: 'photo-deleted' });
+            result.dismissed++;
+        }
+        for (const id of cleanupIds) {
+            if (gone.has(id)) {
+                q.cleanupStatus.run('gone', userId, id);
+                result.cleanup++;
+            }
+        }
+        if (result.dismissed || result.retired || result.cleanup) log.info?.(`Deleted photos for ${userId}: ${result.dismissed} suggestions dismissed, ${result.retired} retired, ${result.cleanup} cleanup candidates dropped`);
+        return result;
     }
 
     // Called when a save from a suggestion finished; `finalRecipe` may differ (tweaked)
@@ -551,10 +616,7 @@ export function createSuggester({ db, immich, grader, learner, dataDir, rawServi
     }
 
     function forget(userId, assetId) {
-        for (const row of q.forAsset.all(userId, assetId)) {
-            rmSync(previewFile(row.id, 'before'), { force: true });
-            rmSync(previewFile(row.id, 'after'), { force: true });
-        }
+        for (const row of q.forAsset.all(userId, assetId)) dropPreviews(row.id);
     }
 
     function forAsset(userId, assetId) {
@@ -564,7 +626,7 @@ export function createSuggester({ db, immich, grader, learner, dataDir, rawServi
 
     return {
         process, greeting, subject, storedSubject, prepareSubjects, retire, preview, get, forAsset, dismiss, accepted, manualEdit, discardedVersion, expire, forget,
-        cleanupCandidates, applyCleanup, dismissCleanup, pendingNotification, markNotified,
+        cleanupCandidates, applyCleanup, dismissCleanup, pendingNotification, markNotified, sweepDeleted,
         setStatus: (id, s) => q.setStatus.run(s, id),
     };
 }
