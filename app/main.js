@@ -47,6 +47,11 @@ const announce = createAnnouncer({
     notifier: createNotifier({ url: config.gotifyUrl, token: config.gotifyToken }),
     baseUrl: config.baseUrl,
 });
+// Suggestions of photos deleted outside the app go (counting as dismissed); not while a save
+// runs, as it may be trashing photos itself
+const sweepDeleted = async (userId, auth) => {
+    if (!editor.busy(userId)) await suggester.sweepDeleted(userId, auth);
+};
 const background = createBackground({
     db: store.db, immich, config,
     masterKey: loadMasterKey({ secret: config.appSecret, dataDir: config.dataDir }),
@@ -61,10 +66,11 @@ const background = createBackground({
             if (outcome !== 'done-before') background.enqueue(userId, 'subjects', '', 60000);
             return outcome;
         },
-        // …and once the whole batch is through, announce the new suggestions (push notification)
+        // …and once the whole batch is through and a day has passed since the first new
+        // suggestion, announce everything new (push notification)
         subjects: async (userId, auth) => {
             await suggester.prepareSubjects(userId, auth);
-            await announce(userId, background.status(userId).pending);
+            await announce(userId, background.status(userId).pending, { beforeSend: () => sweepDeleted(userId, auth) });
             return 'ok';
         },
         // Fill the greeting with the last 4 weeks of uploads (up to 60 photos)
@@ -74,8 +80,12 @@ const background = createBackground({
             for (const a of items) if (a.ownerId === undefined || a.ownerId === userId) background.enqueue(userId, 'suggest', a.id);
             return 'ok';
         },
-        afterPoll: async (userId) => {
+        afterPoll: async (userId, auth) => {
             suggester.expire();
+            await sweepDeleted(userId, auth).catch((error) => {
+                if (error.name === 'ImmichUnauthorized') throw error;
+                console.warn(`Deleted-photo check for ${userId} failed: ${error.message}`);
+            });
             background.enqueue(userId, 'subjects', '', 1000);
         },
     },

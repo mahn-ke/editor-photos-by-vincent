@@ -313,5 +313,8 @@ export function createEditor({ immich, renderPool, maskStore = null, rawService 
         return visible;
     }
 
-    return { context, save, discard, show, startSave, job, resolveOriginal };
+    // Whether a save of this user is queued or running (it may be moving photos to the trash)
+    const busy = userId => [...jobs.values()].some(j => j.userId === userId && (j.status === 'queued' || j.status === 'running'));
+
+    return { context, save, discard, show, startSave, job, resolveOriginal, busy };
 }
