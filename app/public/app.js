@@ -312,18 +312,39 @@ function confirmReplace(item, { assetId, others, keepsRaw }) {
     });
 }
 
-// Press-and-hold on `target` shows the original in `img`, releasing shows the edit again
-function holdToCompare(target, img, item, onChange = () => {}) {
+// Press-and-hold on `target` shows the original in `img`, releasing shows the edit again.
+// With `delay` (for a target that also opens on a tap) the original shows only after holding
+// that long, and the click that ends such a hold is swallowed; a quick tap still clicks.
+function holdToCompare(target, img, item, onChange = () => {}, { delay = 0 } = {}) {
+    let timer = null;
+    let shown = false;
+    let held = false;
     const show = (before) => {
+        if (before === shown) return;
+        shown = before;
         img.src = `/api/suggestions/${item.id}/${before ? 'before' : 'after'}`;
         onChange(before);
     };
     target.addEventListener('pointerdown', (event) => {
         if (event.button !== 0) return;
-        event.preventDefault();
-        show(true);
+        held = false;
+        if (!delay) {
+            event.preventDefault();
+            return show(true);
+        }
+        timer = setTimeout(() => { held = true; show(true); }, delay);
     });
-    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) target.addEventListener(ev, () => show(false));
+    const release = () => {
+        clearTimeout(timer);
+        show(false);
+    };
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) target.addEventListener(ev, release);
+    target.addEventListener('click', (event) => {
+        if (!held) return;
+        held = false;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }, { capture: true });
     target.addEventListener('contextmenu', event => event.preventDefault());
 }
 
@@ -334,6 +355,7 @@ function suggestionCard(item) {
     img.alt = `${item.name}: suggested edit`;
     img.src = `/api/suggestions/${item.id}/after`;
     img.loading = 'lazy';
+    img.draggable = false;
     const open = element('button', 'suggestion-open');
     open.type = 'button';
     open.setAttribute('aria-label', `Show ${item.name} full screen`);
@@ -341,7 +363,10 @@ function suggestionCard(item) {
     open.addEventListener('click', () => openSuggestion(item, card));
     const compare = element('button', 'compare-button', 'Hold to compare');
     compare.type = 'button';
-    holdToCompare(compare, img, item, before => { compare.textContent = before ? 'Original' : 'Hold to compare'; });
+    const label = before => { compare.textContent = before ? 'Original' : 'Hold to compare'; };
+    holdToCompare(compare, img, item, label);
+    // Holding the photo compares too; a tap opens it full screen
+    holdToCompare(open, img, item, label, { delay: 250 });
     figure.append(open, compare);
     const body = element('div', 'suggestion-body');
     body.append(element('h3', '', item.name), element('p', 'suggestion-why', item.why ? `Why: ${item.why}` : item.summary));

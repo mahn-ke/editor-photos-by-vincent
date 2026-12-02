@@ -585,6 +585,12 @@ a.icon-button {
     cursor: zoom-in;
 }
 
+/* Long-pressing the photo compares: no image callout or text selection */
+.suggestion-open img {
+    -webkit-touch-callout: none;
+    user-select: none;
+}
+
 .suggestion-full {
     position: fixed;
     inset: 0;
