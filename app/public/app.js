@@ -231,9 +231,22 @@ function suggestionActions(item, { finish, removed, status }) {
             status(error.message);
         }
     });
+    // Opens the deletion dialog: trash the photos the suggestion was based on (all or some)
+    // and drop the suggestion, or keep them all and just dismiss it
     dismiss.addEventListener('click', async () => {
-        await postJson(`/api/suggestions/${item.id}/dismiss`).catch(() => {});
-        removed();
+        enable(false);
+        try {
+            const subject = await getJson(`/api/suggestions/${item.id}/subject`);
+            const trash = await confirmDismiss([...new Set([item.assetId, subject.assetId, ...subject.others])], item, subject);
+            if (!trash) return enable(true);
+            dismiss.textContent = trash.length ? 'Moving to the trash…' : 'Dismissing…';
+            await postJson(`/api/suggestions/${item.id}/dismiss`, { trash });
+            removed();
+        } catch (error) {
+            enable(true);
+            dismiss.textContent = 'Dismiss';
+            status(error.message);
+        }
     });
     actions.append(apply, edit, dismiss);
     return actions;
@@ -403,6 +416,82 @@ function openSuggestion(item, card) {
     back.focus();
 }
 
+// A photo marked for the trash (red, ✕) in `marked`; tapping keeps it, tapping again marks it again.
+// `label` names the photo (for the suggestion's own photo or its RAW).
+function toggleTile(id, marked, onChange, label = '') {
+    const li = element('li', 'replace-tile trash');
+    const button = element('button', 'replace-toggle');
+    button.type = 'button';
+    button.setAttribute('aria-pressed', 'true');
+    const img = element('img');
+    img.src = `/media/${id}/thumbnail`;
+    img.loading = 'lazy';
+    const describe = trash => { img.alt = `${label}${trash ? 'Moves to the trash; tap to keep' : 'Stays; tap to trash'}`; li.title = img.alt; };
+    describe(true);
+    const badge = element('span', 'replace-badge');
+    badge.innerHTML = BADGE_ICONS.trash;
+    button.append(img, badge);
+    button.addEventListener('click', () => {
+        const trash = !marked.has(id);
+        if (trash) marked.add(id);
+        else marked.delete(id);
+        li.classList.toggle('trash', trash);
+        li.classList.toggle('keep', !trash);
+        button.setAttribute('aria-pressed', String(trash));
+        describe(trash);
+        onChange();
+    });
+    li.append(button);
+    return li;
+}
+
+// The deletion dialog of "Dismiss": every photo the suggestion was based on (its photo, a RAW it
+// keeps, the other photos of its subject), all marked for the trash. "Trash & dismiss" moves the
+// marked ones to the trash and drops the suggestion; tapping photos keeps them; "Keep all & dismiss"
+// trashes nothing. Resolves to the ids to trash (empty: just dismiss), or null when cancelled.
+function confirmDismiss(assetIds, item, { assetId: keepId, keepsRaw }) {
+    return new Promise((resolve) => {
+        const dialog = element('dialog', 'replace-dialog');
+        dialog.setAttribute('aria-labelledby', 'dismiss-dialog-title');
+        const title = element('h2', '', 'Dismiss this suggestion');
+        title.id = 'dismiss-dialog-title';
+        const grid = element('ul', 'replace-grid');
+        const marked = new Set(assetIds);
+        const n = assetIds.length;
+        const confirm = element('button', 'button danger');
+        const update = () => {
+            confirm.textContent = marked.size === n ? (n === 1 ? 'Trash it & dismiss' : `Trash all ${n} & dismiss`) : `Trash ${marked.size} & dismiss`;
+            confirm.disabled = marked.size === 0;
+        };
+        const label = id => (id === item.assetId ? 'The suggestion\'s photo. ' : keepsRaw && id === keepId ? 'Its RAW. ' : 'Same subject. ');
+        for (const id of assetIds) grid.append(toggleTile(id, marked, update, label(id)));
+        const text = element('p', 'replace-text', `${n === 1 ? 'The photo' : `The ${n} photos`} this suggestion is based on. The red ones move to Immich's trash, which deletes them for good after 30 days; until then you can restore them. Tap a photo to keep it. Either way the suggestion goes away.`);
+        const actions = element('div', 'replace-actions');
+        const cancel = element('button', 'text-button', 'Cancel');
+        const keepAll = element('button', 'text-button', 'Keep all & dismiss');
+        cancel.type = 'button';
+        keepAll.type = 'button';
+        confirm.type = 'button';
+        update();
+        actions.append(cancel, keepAll, confirm);
+        dialog.append(title, grid, text, actions);
+        let result = null;
+        cancel.addEventListener('click', () => dialog.close());
+        keepAll.addEventListener('click', () => { result = []; dialog.close(); });
+        confirm.addEventListener('click', () => { result = assetIds.filter(id => marked.has(id)); dialog.close(); });
+        // Escape closes only this dialog, not the full-screen preview behind it
+        dialog.addEventListener('keydown', (event) => { if (event.key === 'Escape') event.stopPropagation(); });
+        dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+        dialog.addEventListener('close', () => {
+            dialog.remove();
+            resolve(result);
+        });
+        document.body.append(dialog);
+        dialog.showModal();
+        cancel.focus();
+    });
+}
+
 // Asks before the cleanup trashes anything: every photo without a suggestion, red with an ✕.
 // Tapping a photo keeps it (and tapping again marks it for the trash again).
 // Resolves to the ids to trash, or null when cancelled.
@@ -419,31 +508,7 @@ function confirmCleanup(assetIds) {
             confirm.textContent = `Trash ${marked.size}`;
             confirm.disabled = marked.size === 0;
         };
-        for (const id of assetIds) {
-            const li = element('li', 'replace-tile trash');
-            const button = element('button', 'replace-toggle');
-            button.type = 'button';
-            button.setAttribute('aria-pressed', 'true');
-            const img = element('img');
-            img.src = `/media/${id}/thumbnail`;
-            img.alt = 'Moves to the trash; tap to keep';
-            img.loading = 'lazy';
-            const badge = element('span', 'replace-badge');
-            badge.innerHTML = BADGE_ICONS.trash;
-            button.append(img, badge);
-            button.addEventListener('click', () => {
-                const trash = !marked.has(id);
-                if (trash) marked.add(id);
-                else marked.delete(id);
-                li.classList.toggle('trash', trash);
-                li.classList.toggle('keep', !trash);
-                button.setAttribute('aria-pressed', String(trash));
-                img.alt = trash ? 'Moves to the trash; tap to keep' : 'Stays; tap to trash';
-                update();
-            });
-            li.append(button);
-            grid.append(li);
-        }
+        for (const id of assetIds) grid.append(toggleTile(id, marked, update));
         const n = assetIds.length;
         const text = element('p', 'replace-text', `${n === 1 ? 'This photo' : `These ${n} photos`} didn't get an edit suggestion. The red ones move to Immich's trash (with a RAW twin), which deletes them for good after 30 days; until then you can restore them. Tap a photo to keep it.`);
         const actions = element('div', 'replace-actions');

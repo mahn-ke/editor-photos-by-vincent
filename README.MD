@@ -70,6 +70,12 @@ trash (with a RAW twin stacked under them). **Keep all** and photos you untick a
 photos you edit, trash elsewhere or trash through another suggestion drop out. Screenshots, videos and
 edits are never offered.
 
+A suggestion's **Dismiss** opens the same kind of dialog: every photo the suggestion is based on (its
+photo, a RAW it keeps and the other photos of its subject), all marked red. **Trash all & dismiss**
+moves them to Immich's trash and deletes the suggestion; tap photos to keep one or more and trash only
+the rest; **Keep all & dismiss** trashes nothing. Either way the suggestion is gone and the learner
+takes it as a "no". Other suggestions of trashed photos go with them.
+
 When you delete a photo (or move it to the trash) outside the app, its suggestions are removed and count
 as dismissed, so the learner takes the same "no" from it as from **Dismiss**. Photos trashed because a
 suggestion of their subject was applied don't count as a dismissal. The check runs with every poll

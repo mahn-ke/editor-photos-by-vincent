@@ -200,6 +200,41 @@ test('deleting a photo removes its suggestions and counts as a dismissal; photos
     assert.deepEqual(await suggester.sweepDeleted(FAKE_USER.id, 't'), { dismissed: 0, retired: 0, cleanup: 0 }, 'each one counts once');
 });
 
+test('dismissing with the deletion dialog trashes the chosen photos of the subject; the suggestion goes either way', async () => {
+    db.prepare("UPDATE suggestions SET status = 'superseded' WHERE status = 'ready'").run();
+    const [own, sibling, other, kept, outside, keepOnly] = Array.from({ length: 6 }, (_, i) => {
+        const id = `00000000-0000-4000-8000-00000000d00${i}`;
+        fake.assets.set(id, { id, ratio: 1.5, isImage: true, fileCreatedAt: '2026-11-18T10:00:00.000', localOffsetHours: 0, duration: null, stack: null, originalFileName: `dt-${i}.jpg` });
+        return fake.assets.get(id);
+    });
+    const scores = JSON.stringify({ base: { aesthetic: 5 }, candidate: { aesthetic: 5.5 } });
+    insertSuggestion('dt-1', own.id, { uploadedAt: clock, scores });
+    insertSuggestion('dt-2', own.id, { uploadedAt: clock, scores });
+    insertSuggestion('dt-other', other.id, { uploadedAt: clock, scores });
+    insertSuggestion('dt-keep', keepOnly.id, { uploadedAt: clock, scores });
+    db.prepare('UPDATE suggestions SET subject = ? WHERE id = ?').run(JSON.stringify({ keep: own.id, ids: [sibling.id, other.id, kept.id] }), 'dt-1');
+    db.prepare('UPDATE suggestions SET subject = ? WHERE id = ?').run(JSON.stringify({ keep: keepOnly.id, ids: [] }), 'dt-keep');
+    const dismissalsBefore = db.prepare("SELECT COUNT(*) AS n FROM feedback_events WHERE action = 'dismissed'").get().n;
+    const status = id => db.prepare('SELECT status FROM suggestions WHERE id = ?').get(id).status;
+
+    // `kept` was tapped to keep; `outside` is not part of the subject and is ignored
+    const result = await suggester.dismissAndTrash(FAKE_USER.id, 't', 'dt-1', [own.id, sibling.id, other.id, outside.id]);
+    assert.deepEqual(result, { trashed: 3, deleted: true });
+    assert.ok(own.isTrashed && sibling.isTrashed && other.isTrashed);
+    assert.ok(!kept.isTrashed && !outside.isTrashed);
+    assert.deepEqual(['dt-1', 'dt-2', 'dt-other'].map(status), ['deleted', 'superseded', 'superseded']);
+    assert.equal(suggester.preview(FAKE_USER.id, 'dt-1', 'after'), null);
+    assert.equal(await suggester.dismissAndTrash(FAKE_USER.id, 't', 'dt-1', [kept.id]), null, 'only once');
+
+    // Keeping the suggestion's own photo: just dismissed
+    assert.deepEqual(await suggester.dismissAndTrash(FAKE_USER.id, 't', 'dt-keep', []), { trashed: 0, deleted: false });
+    assert.equal(status('dt-keep'), 'dismissed');
+    assert.ok(!keepOnly.isTrashed);
+    const events = db.prepare("SELECT * FROM feedback_events WHERE action = 'dismissed'").all().slice(dismissalsBefore);
+    assert.deepEqual(events.map(e => JSON.parse(e.detail)).map(({ trashed, kept: k }) => ({ trashed, kept: k })), [{ trashed: 3, kept: 1 }, { trashed: 0, kept: 1 }]);
+    assert.deepEqual(await suggester.sweepDeleted(FAKE_USER.id, 't'), { dismissed: 0, retired: 0, cleanup: 0 }, 'the sweep counts none of them again');
+});
+
 test('without a Gotify token nothing is sent, and old suggestions are not announced later', async () => {
     const insert = db.prepare(`INSERT INTO suggestions (id, user_id, asset_id, uploaded_at, computed_at, status, arm, name, recipe, why, gain, features, scores, rank, subject_at)
         VALUES ('q1', ?, 'quiet', ?, ?, 'ready', 'a', 'Look', '{}', '', 0.3, '[]', '{}', 0, 1)`);

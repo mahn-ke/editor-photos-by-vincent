@@ -95,6 +95,7 @@ export function createSuggester({ db, immich, grader, learner, dataDir, rawServi
         setTakenAt: db.prepare('UPDATE suggestions SET taken_at = ? WHERE id = ?'),
         get: db.prepare('SELECT * FROM suggestions WHERE id = ? AND user_id = ?'),
         setStatus: db.prepare('UPDATE suggestions SET status = ? WHERE id = ?'),
+        setStatusIfReady: db.prepare("UPDATE suggestions SET status = ? WHERE id = ? AND status = 'ready'"),
         siblings: db.prepare("UPDATE suggestions SET status = 'superseded' WHERE user_id = ? AND asset_id = ? AND id != ? AND status = 'ready'"),
         shown: db.prepare('UPDATE suggestions SET shown_at = ? WHERE id = ? AND shown_at IS NULL'),
         stale: db.prepare("SELECT * FROM suggestions WHERE status = 'ready' AND shown_at IS NOT NULL AND shown_at < ?"),
@@ -528,6 +529,31 @@ export function createSuggester({ db, immich, grader, learner, dataDir, rawServi
         return true;
     }
 
+    // Dismissing with the deletion dialog: the photos the suggestion was based on (its photo, a
+    // RAW it keeps and the other photos of its subject) that the user left marked go to
+    // Immich's trash; the ones unmarked stay. Only ids of the subject the server prepared are
+    // accepted. The suggestion is gone either way: deleted (previews dropped) when its own photo
+    // went to the trash, dismissed when it stayed. Other suggestions of trashed photos retire.
+    async function dismissAndTrash(userId, auth, id, trashIds) {
+        const row = get(userId, id);
+        if (!row || row.status !== 'ready') return null;
+        const { keep, ids } = storedSubject(userId, id);
+        const allowed = new Set([row.asset_id, keep, ...ids].filter(Boolean));
+        const asked = [...new Set(trashIds)].filter(assetId => allowed.has(assetId));
+        const present = await Promise.all(asked.map(assetId => immich.asset(auth, assetId).then(a => !a.isTrashed, (error) => {
+            if (error.name === 'ImmichUnauthorized') throw error;
+            return false;
+        })));
+        const targets = asked.filter((_, i) => present[i]);
+        if (targets.length) await immich.trash(auth, targets);
+        const own = targets.includes(row.asset_id);
+        q.setStatus.run(own ? 'deleted' : 'dismissed', id);
+        if (own) dropPreviews(id);
+        recordDismissal(userId, row, { trashed: targets.length, kept: allowed.size - targets.length });
+        retire(userId, targets);
+        return { trashed: targets.length, deleted: own };
+    }
+
     // Photos deleted (or moved to the trash) outside the app: their suggestions are removed and
     // count as dismissed, so the learner learns from it what a manual dismissal would teach it.
     // Photos trashed because a suggestion of their subject was applied are not a "no": their
@@ -555,12 +581,12 @@ export function createSuggester({ db, immich, grader, learner, dataDir, rawServi
         const result = { dismissed: 0, retired: 0, cleanup: 0 };
         for (const row of rows) {
             if (!gone.has(row.asset_id)) continue;
+            // Only rows still ready: a dismissal may have handled them while Immich was asked
             if (fromApplied.has(row.asset_id)) {
-                q.setStatus.run('superseded', row.id);
-                result.retired++;
+                if (q.setStatusIfReady.run('superseded', row.id).changes) result.retired++;
                 continue;
             }
-            q.setStatus.run('deleted', row.id);
+            if (!q.setStatusIfReady.run('deleted', row.id).changes) continue;
             dropPreviews(row.id);
             recordDismissal(userId, { ...row, features: JSON.parse(row.features), scores: JSON.parse(row.scores) }, { implicit: 'photo-deleted' });
             result.dismissed++;
@@ -625,7 +651,7 @@ export function createSuggester({ db, immich, grader, learner, dataDir, rawServi
     }
 
     return {
-        process, greeting, subject, storedSubject, prepareSubjects, retire, preview, get, forAsset, dismiss, accepted, manualEdit, discardedVersion, expire, forget,
+        process, greeting, subject, storedSubject, prepareSubjects, retire, preview, get, forAsset, dismiss, dismissAndTrash, accepted, manualEdit, discardedVersion, expire, forget,
         cleanupCandidates, applyCleanup, dismissCleanup, pendingNotification, markNotified, sweepDeleted,
         setStatus: (id, s) => q.setStatus.run(s, id),
     };

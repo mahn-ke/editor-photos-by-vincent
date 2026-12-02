@@ -344,10 +344,18 @@ export function createApp({ config, store, immich, editor = null, background = n
         res.status(202).json({ jobId: job.id });
     }));
 
-    app.post('/api/suggestions/:id/dismiss', requireSession, (req, res) => {
-        if (!suggester?.dismiss(req.session.userId, req.params.id)) return res.status(404).json({ error: 'not_found' });
-        res.json({ ok: true });
-    });
+    // `trash`: photos the suggestion was based on that the user chose to delete with it (see
+    // suggester.dismissAndTrash); without it the suggestion is just dismissed
+    app.post('/api/suggestions/:id/dismiss', requireSession, jsonBody, asUser(async (req, res) => {
+        const trash = Array.isArray(req.body?.trash) ? req.body.trash.filter(id => typeof id === 'string' && UUID.test(id)) : [];
+        if (!trash.length) {
+            if (!suggester?.dismiss(req.session.userId, req.params.id)) return res.status(404).json({ error: 'not_found' });
+            return res.json({ ok: true, trashed: 0 });
+        }
+        const result = await suggester?.dismissAndTrash(req.session.userId, req.session.token, req.params.id, trash);
+        if (!result) return res.status(404).json({ error: 'not_found' });
+        res.json({ ok: true, ...result });
+    }));
 
     // The cleanup card: new photos that got no suggestion, offered for deletion. "Apply" shows
     // them all (still in the library) and trashes the ones the user leaves ticked; only

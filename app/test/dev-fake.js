@@ -60,10 +60,21 @@ async function fakeSuggester(library) {
         setStatus: (id, status) => { if (rows.has(id)) rows.get(id).status = status; },
         accepted: (userId, id) => { if (rows.has(id)) rows.get(id).status = 'applied'; },
         // Pretend the next few photos of the library show the same subject
-        storedSubject: (userId, id) => rows.get(id)?.subject ?? [],
-        subject: async (userId, token, id) => rows.has(id) ? (rows.get(id).subject = library[0].assets.filter(a => a.isImage).slice(3 + Number(id.slice(1)) * 3, 6 + Number(id.slice(1)) * 3).map(a => a.id)) : [],
+        storedSubject: (userId, id) => ({ keep: rows.get(id)?.asset_id ?? null, ids: rows.get(id)?.subject ?? [] }),
+        subject: async (userId, token, id) => {
+            if (!rows.has(id)) return { keep: null, ids: [] };
+            rows.get(id).subject = library[0].assets.filter(a => a.isImage).slice(3 + Number(id.slice(1)) * 3, 6 + Number(id.slice(1)) * 3).map(a => a.id);
+            return { keep: rows.get(id).asset_id, ids: rows.get(id).subject };
+        },
         retire: () => {},
         dismiss: (userId, id) => (rows.has(id) ? (rows.get(id).status = 'dismissed') : false),
+        dismissAndTrash: async (userId, token, id, trash) => {
+            const row = rows.get(id);
+            if (!row || row.status !== 'ready') return null;
+            const own = trash.includes(row.asset_id);
+            row.status = own ? 'deleted' : 'dismissed';
+            return { trashed: trash.filter(t => t === row.asset_id || row.subject?.includes(t)).length, deleted: own };
+        },
     };
 }
 
