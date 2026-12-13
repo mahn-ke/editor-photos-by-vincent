@@ -140,6 +140,30 @@ test('straightening a tilted line makes it level', () => {
     assert.ok(Math.abs(rowOfLine(10) - rowOfLine(out.width - 10)) <= 1, `${rowOfLine(10)} vs ${rowOfLine(out.width - 10)}`);
 });
 
+test('lifting shadows keeps near-black noise grey and lifts pure black too', () => {
+    // A dark area like a JPEG-compressed shadow: near-black blocks with a little chroma
+    // noise (and some pixels at exactly 0), next to bright snow
+    const width = 64, height = 32;
+    const img = createImage(width, height);
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const j = (y * width + x) * 3;
+            if (x >= 48) { img.data.set([0.85, 0.86, 0.88], j); continue; }
+            const block = ((x >> 3) + (y >> 3)) % 3;
+            img.data.set(block === 0 ? [0, 0, 0] : block === 1 ? [0.012, 0, 0.008] : [0, 0.004, 0.012], j);
+        }
+    }
+    const out = applyTone({ width, height, data: Float32Array.from(img.data) }, normalizeRecipe({ adjust: { shadows: 0.5 } }));
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < 40; x++) {
+            const j = (y * width + x) * 3;
+            const [r, g, b] = out.data.subarray(j, j + 3);
+            assert.ok(Math.max(r, g, b) - Math.min(r, g, b) < 0.06, `no colour blotch at ${x},${y}: ${[r, g, b]}`);
+            assert.ok(r + g + b > 0.15, `lifted at ${x},${y}: ${[r, g, b]}`);
+        }
+    }
+});
+
 test('no slider combination produces invalid pixels', () => {
     const img = chart();
     img.data.fill(0, 0, 3);

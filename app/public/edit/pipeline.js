@@ -206,6 +206,10 @@ export function luminance(img) {
     return L;
 }
 
+// Local tone (shadows, highlights, HDR) brightens with a gain; colour differences grow
+// by at most this much, so dark noise stays grey instead of turning into colour blotches
+export const MAX_CHROMA_GAIN = 2.5;
+
 const smoothstep = (a, b, x) => {
     const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
     return t * t * (3 - 2 * t);
@@ -302,7 +306,6 @@ export function applyTone(img, recipe, { masks = null, tools = null } = {}) {
         const hdr = adjust.hdr * CAL.hdr;
         for (let p = 0, j = 0; p < n; p++, j += 3) {
             const l = L[p];
-            if (l <= 1e-5) continue;
             const base = Math.max(B[p], 1e-4);
             let target = l;
             const ws = 1 - smoothstep(0, 0.55, base);
@@ -315,10 +318,14 @@ export function applyTone(img, recipe, { masks = null, tools = null } = {}) {
                 const compressed = Math.pow(base, 1 - 0.45 * hdr) * Math.pow(0.45, 0.45 * hdr);
                 target = target * (1 - hdr) + compressed * Math.pow(detail, 1 + 0.25 * hdr) * hdr;
             }
-            const k = target / l;
-            data[j] *= k;
-            data[j + 1] *= k;
-            data[j + 2] *= k;
+            // Reach the target luminance, but amplify the colour difference by at most
+            // MAX_CHROMA_GAIN: near-black pixels can need gains of 40× and more, which
+            // would turn their (JPEG block) chroma noise into saturated magenta blotches
+            // Pure black has no colour to keep: it gets the lift too, as neutral grey
+            const kc = l > 1e-5 ? Math.min(target / l, MAX_CHROMA_GAIN) : MAX_CHROMA_GAIN;
+            data[j] = target + (data[j] - l) * kc;
+            data[j + 1] = target + (data[j + 1] - l) * kc;
+            data[j + 2] = target + (data[j + 2] - l) * kc;
         }
     }
 
