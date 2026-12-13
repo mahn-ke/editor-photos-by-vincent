@@ -24,6 +24,8 @@ const state = {
     resultBitmap: null, // full render for other tabs
     crop: null, // crop UI state
     saving: false,
+    start: defaultRecipe(), // the recipe the editor opened with
+    applied: null, // the applied suggestion: { key, name, whole, before, after, suggestionBefore }
 };
 
 // ---- Worker ---------------------------------------------------------------
@@ -719,29 +721,75 @@ function renderSuggestionsPanel() {
     const panel = $('panel-suggestions');
     const autos = state.stats ? autoRecipes(state.stats) : {};
     const mine = [state.suggestion, ...(state.assetSuggestions ?? [])].filter(Boolean).filter((s, i, all) => all.findIndex(o => o.id === s.id) === i);
-    const learned = mine.length ? [element('div', { class: 'suggestion-list' }, mine.map(sug => element('button', {
-        type: 'button', class: 'suggestion-button', title: sug.why || '',
-        onclick: () => {
-            state.suggestion = sug;
-            state.recipe = normalizeRecipe(sug.recipe);
-            filterThumbs = null;
-            requestRender();
-        },
-    }, [element('span', { class: 'suggestion-icon', 'aria-hidden': 'true', text: '★' }), element('span', { text: sug.name })]))), element('p', { class: 'panel-note', text: mine[0].why ? `Why: ${mine[0].why}` : '' })] : [];
+    const button = (key, icon, name, onclick, title) => element('button', {
+        type: 'button', class: `suggestion-button${state.applied?.key === key ? ' selected' : ''}`,
+        'aria-pressed': String(state.applied?.key === key), title, onclick,
+    }, [element('span', { class: 'suggestion-icon', 'aria-hidden': 'true', text: icon }), element('span', { text: name })]);
+    const learned = mine.length ? [element('div', { class: 'suggestion-list' }, mine.map(sug => button(`suggestion:${sug.id}`, '★', sug.name,
+        () => clickSuggestion({ key: `suggestion:${sug.id}`, name: sug.name, whole: true, recipe: () => normalizeRecipe(sug.recipe), suggestion: sug }),
+        sug.why || ''))), element('p', { class: 'panel-note', text: mine[0].why ? `Why: ${mine[0].why}` : '' })] : [];
     panel.replaceChildren(
         ...(learned.length ? [element('h3', { class: 'section-title', text: 'Suggested for this photo' }), ...learned] : []),
         element('h3', { class: 'section-title', text: 'Suggestions' }),
-        element('div', { class: 'suggestion-list' }, Object.entries(autos).map(([id, auto]) => element('button', {
-            type: 'button', class: 'suggestion-button',
-            onclick: () => applyAuto(auto),
-        }, [element('span', { class: 'suggestion-icon', 'aria-hidden': 'true', text: '✦' }), element('span', { text: auto.name })]))),
+        element('div', { class: 'suggestion-list' }, Object.entries(autos).map(([id, auto]) => button(`auto:${id}`, '✦', auto.name,
+            // Like Google: an automatic suggestion replaces the tone settings but keeps crop and filter
+            () => clickSuggestion({ key: `auto:${id}`, name: auto.name, whole: false, recipe: () => ({ ...normalizeRecipe(state.recipe), adjust: { ...defaultRecipe().adjust, ...auto.adjust } }) })))),
     );
 }
 
-function applyAuto(auto) {
-    // Like Google: a suggestion replaces the tone settings but keeps crop and filter
-    state.recipe.adjust = { ...defaultRecipe().adjust, ...auto.adjust };
+// Asks before a suggestion click throws away changes; resolves to true to go ahead
+function confirmDiscard(text) {
+    const dialog = $('ed-suggestion-dialog');
+    $('ed-suggestion-text').textContent = text;
+    return new Promise((resolve) => {
+        const done = (ok) => {
+            dialog.removeEventListener('close', onClose);
+            $('ed-suggestion-confirm').onclick = null;
+            $('ed-suggestion-cancel').onclick = null;
+            if (dialog.open) dialog.close();
+            resolve(ok);
+        };
+        const onClose = () => done(false);
+        dialog.addEventListener('close', onClose);
+        $('ed-suggestion-confirm').onclick = () => done(true);
+        $('ed-suggestion-cancel').onclick = () => done(false);
+        dialog.showModal();
+    });
+}
+
+const sameAdjust = (a, b) => JSON.stringify(normalizeRecipe(a).adjust) === JSON.stringify(normalizeRecipe(b).adjust);
+
+// A suggestion is a toggle: clicking the applied one again restores the settings from
+// before the first suggestion was applied. Automatic ones (whole: false) only touch the
+// Adjust sliders; the photo's own suggestions (whole: true) replace the whole recipe.
+// When a click would throw away changes made since the last suggestion click (or since
+// the editor opened), it asks first; without such changes it just applies.
+async function clickSuggestion({ key, name, whole, recipe, suggestion = null }) {
+    const applied = state.applied;
+    const undo = applied?.key === key;
+    const replacesAll = undo ? applied.whole : whole;
+    const reference = applied?.after ?? state.start;
+    const changed = replacesAll ? !recipesEqual(state.recipe, reference) : !sameAdjust(state.recipe, reference);
+    if (changed) {
+        const what = replacesAll ? 'the changes you made since' : 'the Adjust settings you changed since';
+        const text = undo ? `Undoing ${name} also discards ${what}.`
+            : applied ? `${name} replaces ${applied.name}, and with it ${what}.`
+                : `${name} replaces ${replacesAll ? 'your changes' : 'your Adjust settings'}.`;
+        if (!await confirmDiscard(text)) return;
+    }
+    if (undo) {
+        state.recipe = applied.whole ? normalizeRecipe(applied.before) : { ...normalizeRecipe(state.recipe), adjust: { ...normalizeRecipe(applied.before).adjust } };
+        state.suggestion = applied.suggestionBefore;
+        state.applied = null;
+    } else {
+        const before = applied?.before ?? normalizeRecipe(state.recipe);
+        const suggestionBefore = applied ? applied.suggestionBefore : state.suggestion;
+        state.recipe = recipe();
+        if (whole) state.suggestion = suggestion;
+        state.applied = { key, name, whole, before, suggestionBefore, after: normalizeRecipe(state.recipe) };
+    }
     filterThumbs = null;
+    renderSuggestionsPanel();
     requestRender();
 }
 
@@ -1010,6 +1058,8 @@ async function loadContext(resetRecipe = true) {
     if (resetRecipe) {
         state.initial = normalizeRecipe(state.context.recipe);
         state.recipe = normalizeRecipe(state.context.recipe);
+        state.start = normalizeRecipe(state.recipe);
+        state.applied = null;
     }
     renderVersions();
 }
@@ -1026,7 +1076,12 @@ async function start() {
         if (suggestionId) {
             // Start from the suggested edit; it counts as unsaved until you save it
             state.suggestion = await api(`/api/suggestions/${encodeURIComponent(suggestionId)}`).catch(() => null);
-            if (state.suggestion?.recipe) state.recipe = normalizeRecipe(state.suggestion.recipe);
+            if (state.suggestion?.recipe) {
+                const before = normalizeRecipe(state.recipe);
+                state.recipe = normalizeRecipe(state.suggestion.recipe);
+                state.start = normalizeRecipe(state.recipe);
+                state.applied = { key: `suggestion:${state.suggestion.id}`, name: state.suggestion.name, whole: true, before, after: state.start, suggestionBefore: null };
+            }
         }
         const loaded = await call('load', { url: state.context.previewUrl ?? `/media/${state.context.original.id}/preview` });
         state.proxy = { width: loaded.width, height: loaded.height };

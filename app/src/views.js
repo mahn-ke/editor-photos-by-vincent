@@ -123,6 +123,14 @@ export function editorPage({ assetId }) {
         <button class="text-button" type="button" id="ed-discard">Discard</button>
     </div>
 </dialog>
+<dialog class="editor-dialog" id="ed-suggestion-dialog" aria-labelledby="ed-suggestion-title">
+    <h2 id="ed-suggestion-title">Discard your adjustments?</h2>
+    <p id="ed-suggestion-text"></p>
+    <div class="dialog-actions">
+        <button class="text-button" type="button" id="ed-suggestion-cancel">Cancel</button>
+        <button class="text-button danger" type="button" id="ed-suggestion-confirm">Discard</button>
+    </div>
+</dialog>
 <dialog class="editor-dialog" id="ed-replace-dialog" aria-labelledby="ed-replace-title">
     <h2 id="ed-replace-title">Replace the original?</h2>
     <p>The edited photo takes its place. The original moves to Immich's trash, where it stays for 30 days.</p>
