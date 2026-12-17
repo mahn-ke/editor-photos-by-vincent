@@ -102,14 +102,18 @@ export function createBackground({ db, immich, config, masterKey, log = console,
     // Called after a successful sign-in, with the user's session token (never stored)
     async function ensureUser(token, userId) {
         let row = q.user.get(userId);
+        let revoked = false;
         if (row?.api_key && row.enabled) {
+            // A call within the key's own permissions: /api/users/me would need
+            // user.read, and only a 401 means Immich no longer knows the key
             try {
-                await immich.me(authFor(row));
-            } catch {
-                row = null; // key revoked in Immich: make a new one
+                await immich.searchMetadata(authFor(row), { size: 1 });
+            } catch (error) {
+                if (error.name !== 'ImmichUnauthorized') throw error;
+                revoked = true;
             }
         }
-        if (!row?.api_key || !row.enabled) {
+        if (!row?.api_key || !row.enabled || revoked) {
             const key = await immich.createApiKey(token, KEY_NAME, BACKGROUND_PERMISSIONS);
             q.upsertKey.run(userId, key.id, seal(masterKey, key.secret), row?.webhook_secret ?? randomBytes(24).toString('base64url'), now());
             row = q.user.get(userId);
@@ -117,6 +121,7 @@ export function createBackground({ db, immich, config, masterKey, log = console,
             enqueue(userId, 'suggest-backfill', '', 5000);
             log.info?.(`Background processing enabled for user ${userId}`);
         }
+        await removeStaleKeys(token, row.api_key_id);
         if (webhooksEnabled && !row.workflow_id) {
             const workflow = await immich.createWorkflow(token, {
                 name: 'editor.photos: new uploads',
@@ -128,6 +133,21 @@ export function createBackground({ db, immich, config, masterKey, log = console,
             q.setWorkflow.run(workflow.id, userId);
         }
         enqueue(userId, 'poll');
+    }
+
+    // Keys of ours that are no longer in use (replaced ones, earlier installs):
+    // Immich keys never expire, so they are deleted here
+    async function removeStaleKeys(token, currentId) {
+        try {
+            const keys = await immich.listApiKeys(token);
+            for (const key of Array.isArray(keys) ? keys : []) {
+                if (key.name !== KEY_NAME || key.id === currentId) continue;
+                await immich.deleteApiKey(token, key.id);
+                log.info?.(`Deleted unused background API key ${key.id}`);
+            }
+        } catch (error) {
+            log.warn?.(`Could not remove unused background API keys: ${error.message}`);
+        }
     }
 
     // Whether this user ever had background work set up (a row stays after turning it off)

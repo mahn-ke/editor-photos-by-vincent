@@ -234,6 +234,11 @@ export function createImmichClient({ baseUrl, fetchImpl = fetch, timeoutMs = 200
             return { id: created.id ?? created.apiKey?.id, secret: created.secret };
         },
 
+        // The signed-in user's keys (ids, names, permissions; never secrets)
+        async listApiKeys(token) {
+            return json('/api/api-keys', { token });
+        },
+
         async deleteApiKey(token, id) {
             const response = await request(`/api/api-keys/${encodeURIComponent(id)}`, { method: 'DELETE', token });
             await response.body?.cancel();

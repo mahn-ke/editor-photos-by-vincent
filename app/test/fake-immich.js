@@ -224,7 +224,14 @@ export async function startFakeImmich({ library = generateLibrary(), port = 0 } 
             apiKeys.delete(m[1]);
             return send(204, {});
         }
+        if (req.method === 'GET' && url.pathname === '/api/api-keys') {
+            if (authedByKey) return send(403, { message: 'Missing required permission: api_key.read' });
+            return send(200, [...apiKeys.values()].map(({ id, name, permissions }) => ({ id, name, permissions })));
+        }
         if (req.method === 'GET' && url.pathname === '/api/users/me') {
+            // As in Immich: a key needs user.read for this
+            const key = [...apiKeys.values()].find(k => k.secret === keyHeader);
+            if (authedByKey && !key.permissions?.includes('user.read')) return send(403, { message: 'Missing required permission: user.read' });
             return send(200, { id: FAKE_USER.id, name: FAKE_USER.name, email: FAKE_USER.email });
         }
         if (url.pathname === '/api/workflows' && req.method === 'POST') {

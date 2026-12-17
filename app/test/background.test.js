@@ -74,15 +74,34 @@ test('sign-in creates a limited API key and the upload webhook, then the backfil
     store.close();
 });
 
+const backgroundKeys = () => [...fake.apiKeys.values()].filter(k => k.name === 'editor.photos background');
+
 test('a second sign-in reuses the key; a revoked key is replaced', async () => {
     const { bg, store } = makeBackground();
     await bg.ensureUser(token, FAKE_USER.id);
-    const count = fake.apiKeys.size;
+    const [first] = backgroundKeys();
     await bg.ensureUser(token, FAKE_USER.id);
-    assert.equal(fake.apiKeys.size, count, 'reused');
+    await bg.ensureUser(token, FAKE_USER.id);
+    assert.deepEqual(backgroundKeys().map(k => k.id), [first.id], 'reused: the key lacks user.read, which must not count as revoked');
     fake.apiKeys.clear();
     await bg.ensureUser(token, FAKE_USER.id);
-    assert.equal(fake.apiKeys.size, 1, 'replaced');
+    assert.equal(backgroundKeys().length, 1, 'replaced');
+    assert.notEqual(backgroundKeys()[0].id, first.id);
+    await bg.stop();
+    store.close();
+});
+
+test('sign-in deletes unused background keys and leaves other keys alone', async () => {
+    const { bg, store } = makeBackground();
+    const add = name => { const key = { id: randomUUID(), secret: randomUUID(), name, permissions: ['asset.read'] }; fake.apiKeys.set(key.id, key); return key; };
+    const leftovers = [add('editor.photos background'), add('editor.photos background')];
+    const other = add('wallpapers-by-vincent');
+    await bg.ensureUser(token, FAKE_USER.id);
+    const remaining = backgroundKeys();
+    assert.equal(remaining.length, 1);
+    assert.ok(!leftovers.some(k => k.id === remaining[0].id));
+    assert.ok(fake.apiKeys.has(other.id), 'keys of other apps stay');
+    fake.apiKeys.delete(other.id);
     await bg.stop();
     store.close();
 });
