@@ -1,0 +1,12 @@
+[package]
+name = "ep-raw"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+description = "RAW development and camera-look fitting of editor-photos (port of src/raw.js, raw-worker.js)"
+
+[dependencies]
+ep-math = { path = "../ep-math" }
+serde = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "tiff", "png"] }
