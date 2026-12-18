@@ -1,6 +1,0 @@
-# Context is the repository root; only app-rs sources and app/public go into the image
-*
-!app-rs
-app-rs/target
-app-rs/parity
-!app/public

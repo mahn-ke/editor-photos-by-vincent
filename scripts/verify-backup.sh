@@ -18,8 +18,8 @@
 #   scripts/verify-backup.sh <restored data dir>   [options]
 #   scripts/verify-backup.sh --volume <docker volume> [options]
 # Options:
-#   --bin <path>      Rust server binary (default: app-rs/target/release/editor-photos)
-#   --image <name>    run the server from this Docker image instead (e.g. built from app-rs/Dockerfile)
+#   --bin <path>      Rust server binary (default: app/rust/target/release/editor-photos)
+#   --image <name>    run the server from this Docker image instead (e.g. `docker build -t editor-photos app`)
 #   --models <dir>    model directory to check (default: $MODEL_DIR; models are re-downloaded on demand)
 #   --immich <url>    Immich URL for the started server (default: an unreachable local address, so
 #                     background jobs of the restored users cannot change anything in Immich)
@@ -29,7 +29,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-BIN="$ROOT/app-rs/target/release/editor-photos"
+BIN="$ROOT/app/rust/target/release/editor-photos"
 IMAGE=""
 SOURCE=""
 VOLUME=""
@@ -163,7 +163,7 @@ fi
 
 # ---- 4. The server's own view of the data (decryptable keys, parseable JSON, previews) ------
 if [[ -z "$IMAGE" ]]; then
-    [[ -x "$BIN" ]] || { fail "server binary $BIN not found (cargo build --release in app-rs, or --image)"; echo "RESULT: $PASS passed, $FAIL failed"; exit 1; }
+    [[ -x "$BIN" ]] || { fail "server binary $BIN not found (cargo build --release in app/rust, or --image)"; echo "RESULT: $PASS passed, $FAIL failed"; exit 1; }
     while read -r out; do
         case "$out" in PASS*) PASS=$((PASS + 1)); echo "$out" ;; FAIL*) FAIL=$((FAIL + 1)); echo "$out" ;; *) echo "$out" ;; esac
     done < <(env -u GOTIFY_TOKEN DATA_DIR="$DATA" CACHE_DIR="$WORK/cache" "$BIN" verify-data 2>&1 || true)

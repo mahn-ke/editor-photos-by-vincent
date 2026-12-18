@@ -1,0 +1,36 @@
+{
+  "outcomes": [
+    "suggested:2",
+    "suggested:2",
+    "suggested:2",
+    "suggested:2",
+    "suggested:2",
+    "suggested:2"
+  ],
+  "arms": [
+    [
+      "dynamic 0.659",
+      "enhance 0.417"
+    ],
+    [
+      "enhance 0.400",
+      "dynamic 0.335"
+    ],
+    [
+      "enhance 0.584",
+      "dynamic 0.587"
+    ],
+    [
+      "dynamic 0.601",
+      "enhance 0.438"
+    ],
+    [
+      "dynamic 0.707",
+      "enhance 0.397"
+    ],
+    [
+      "straighten+learned-warm-lift 0.709",
+      "learned-enhance 0.503"
+    ]
+  ]
+}

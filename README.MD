@@ -150,52 +150,55 @@ Immich token (`Authorization: Bearer`, validated against Immich): `GET /api/mobi
 
 ## Development
 
-From `app/`:
+The server is Rust (`app/rust/`); the browser code (`app/public/`, including the editor's pixel
+pipeline in `public/edit/`) is plain JavaScript served as is. The server was a Node/Express app
+until commit `f94bfff`; the Rust port keeps its environment variables, data directory layout,
+SQLite schemas, cookies, routes and JSON, so existing data volumes keep working.
+
+- `rust/crates/ep-math`: the pixel pipeline of `public/edit/*.js` (pipeline, geometry, recipe,
+  filters, tools, auto, horizon), bit-exact with V8, so a save renders what the browser previewed
+- `rust/crates/ep-raw`: RAW development (`dcraw_emu`, `exiftool`) and the camera-look baseline
+- `rust/crates/ep-ml`: CLIP grader and Tools masks through ONNX Runtime
+- `rust/src/`: the server (axum, rusqlite, reqwest); saved JPEGs are encoded at quality 92, 4:4:4,
+  with an sRGB profile and the EXIF fields Make, Model, Software and the dates
+
+From `app/rust/`:
 
 ```sh
-npm install
-npm test           # offline tests against a fake Immich
-npm run dev:fake   # app at http://localhost:3000 with 18 months of generated photos
+cargo build --release
+cargo test --workspace     # unit tests (no network, no models)
+DATA_DIR=../data PORT=3024 APP_BASE_URL=http://localhost:3024 target/release/editor-photos   # against the real Immich
 ```
 
-The Docker build runs the tests in its `test` stage, so a failing test stops the deploy.
+The SSO client allows `http://localhost:3024/auth/callback`. `docker build -t editor-photos app` builds the
+production image (it runs all tests in its `test` stage; Node is only used there, for the browser
+code's tests).
 
-Locally against the real Immich (the SSO client allows `http://localhost:3024/auth/callback`):
-
-```sh
-PORT=3024 APP_BASE_URL=http://localhost:3024 node --watch main.js
-```
-
-End-to-end tests (Playwright, attached to a dedicated Chrome profile you sign in to once):
+Browser code tests and the end-to-end tests (Playwright, attached to a dedicated Chrome profile you
+sign in to once), from `app/`:
 
 ```sh
+npm ci
+npm test              # unit tests of public/edit/*.js
 npm run e2e:browser   # starts Chrome; sign in to Google Photos and to the editor there
 npm run e2e           # editor round trip + comparison with Google Photos' edits
 ```
 
-## Rust server (`app-rs/`)
+### Scenario tests against the JS goldens
 
-`app-rs/` is a Rust port of the server in `app/` with the same environment variables, data directory
-layout, SQLite schemas, cookies, routes and JSON. It serves the unchanged browser code from
-`app/public`. Production still runs the JS image (`app/Dockerfile`).
-
-- `crates/ep-math`: the pixel pipeline (`public/edit/*.js`: pipeline, geometry, recipe, filters, tools,
-  auto, horizon). It matches V8 bit for bit; the same crate backs `lang-ports/editor-photos`.
-- `crates/ep-raw`: RAW development (`dcraw_emu`, `exiftool`) and the camera-look baseline (`src/raw.js`).
-- `crates/ep-ml`: CLIP grader and Tools masks through ONNX Runtime, with the same models
-  (`src/ml/*.js`).
-- `src/`: the server (axum, rusqlite, reqwest). Saved JPEGs are encoded with `jpeg-encoder`
-  (quality 92, 4:4:4) and carry sharp's sRGB profile and the same EXIF fields.
+`app/rust/parity/` holds the scenarios of the former JS test suite as black-box HTTP tests: the
+server runs against a fake Immich (`parity/fake-immich.js`, a test-only fixture) and every scenario's
+responses (status, content type, caching, cookies, redirects, JSON shape, HTML) and Immich calls are
+compared with the goldens recorded from the JS server (`parity/golden/js-f94bfff.json`), as are the
+saved renders (PSNR, CIEDE2000, EXIF, ICC), the masks and the suggestion outcomes (`parity/golden/`).
 
 ```sh
-cd app-rs
-cargo build --release && cargo test --workspace
-DATA_DIR=../app/data PORT=3024 APP_BASE_URL=http://localhost:3024 target/release/editor-photos
-docker build -f app-rs/Dockerfile -t editor-photos-rs .   # from the repository root
+cd app && npm ci && cd rust && cargo build --release
+PARITY_MODEL_DIR=/path/to/models cargo test --release --test parity -- --ignored   # or: npm run parity (in app/)
 ```
 
-A black-box parity harness runs the scenarios of `app/test/*.test.js` over HTTP against either
-server, with the fake Immich: `node app-rs/parity/run.mjs --server js|rust|both` (see its header).
+To record new goldens from the JS server, check out `f94bfff` elsewhere, `npm ci` in its `app/`, and
+run `node rust/parity/run.mjs --server js --js-app <checkout>/app --record`.
 
 ## Verifying a backup
 
@@ -211,7 +214,7 @@ point the script at a volume the restore workflow filled:
 ```sh
 restic -r "$RESTIC_ROOT/editor-photos" restore latest --path /data --target ./restore
 scripts/verify-backup.sh ./restore/data --models /path/to/models
-scripts/verify-backup.sh --volume editor-photos_data --image editor-photos-rs   # or from a volume, in Docker
+scripts/verify-backup.sh --volume editor-photos_data --image editor-photos   # or from a volume, with the image (docker build -t editor-photos app)
 ```
 
 It checks:

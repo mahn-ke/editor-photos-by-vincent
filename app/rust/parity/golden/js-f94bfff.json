@@ -1,0 +1,4855 @@
+{
+ "commit": "f94bfff",
+ "recordedAt": "2026-12-18T03:44:54.265Z",
+ "scenarios": {
+  "server: the start page sends signed-out visitors to sign in": {
+   "responses": [
+    {
+     "req": "GET /",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/auth/login",
+     "cookies": [],
+     "body": "Found. Redirecting to /auth/login"
+    }
+   ],
+   "upstream": {}
+  },
+  "server: runs Immich OAuth with PKCE and returns to the requested page": {
+   "responses": [
+    {
+     "req": "GET /auth/login?return=%2F%3Ffrom%3Dtest",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/?from=test",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /?from=test"
+    },
+    {
+     "req": "GET /",
+     "status": 200,
+     "type": "text/html; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": "html:a7ff0525efa20acb"
+    }
+   ],
+   "upstream": {}
+  },
+  "server: forwards the browser user agent so Immich can label the session": {
+   "responses": [
+    {
+     "req": "GET /auth/login",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    }
+   ],
+   "upstream": {}
+  },
+  "server: rejects a callback whose state does not match the login cookie": {
+   "responses": [
+    {
+     "req": "GET /auth/login",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 400,
+     "type": "text/html; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "html:c468c107059fc19c"
+    }
+   ],
+   "upstream": {}
+  },
+  "server: rejects an unknown or reused state": {
+   "responses": [
+    {
+     "req": "GET /auth/login",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 400,
+     "type": "text/html; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "html:c468c107059fc19c"
+    }
+   ],
+   "upstream": {}
+  },
+  "server: shows an error page when the identity provider refuses": {
+   "responses": [
+    {
+     "req": "GET /auth/login",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?error=access_denied&state=x",
+     "status": 400,
+     "type": "text/html; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "html:f19d1c19d8f58580"
+    }
+   ],
+   "upstream": {}
+  },
+  "server: neutralizes open redirects in the return path": {
+   "responses": [
+    {
+     "req": "GET /auth/login?return=%2F%2Fevil.example%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    },
+    {
+     "req": "GET /auth/login?return=https%3A%2F%2Fevil.example%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    },
+    {
+     "req": "GET /auth/login?return=%2F%5Cevil.example",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    }
+   ],
+   "upstream": {}
+  },
+  "server: lists month buckets with the user token": {
+   "responses": [
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    },
+    {
+     "req": "GET /api/timeline/buckets",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": [
+      {
+       "month": "string",
+       "count": "number"
+      }
+     ]
+    }
+   ],
+   "upstream": {
+    "GET /api/timeline/buckets": 1
+   }
+  },
+  "server: returns a trimmed month without location or owner data": {
+   "responses": [
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    },
+    {
+     "req": "GET /api/timeline/bucket?month=2026-10",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "id": [
+       "string"
+      ],
+      "ratio": [
+       "number"
+      ],
+      "isImage": [
+       "boolean"
+      ],
+      "fileCreatedAt": [
+       "string"
+      ],
+      "localOffsetHours": [
+       "number"
+      ],
+      "duration": [
+       null
+      ],
+      "stackCount": [
+       "number"
+      ]
+     }
+    }
+   ],
+   "upstream": {
+    "GET /api/timeline/bucket": 1
+   }
+  },
+  "server: validates the month parameter": {
+   "responses": [
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    },
+    {
+     "req": "GET /api/timeline/bucket?month=2026-13",
+     "status": 400,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    },
+    {
+     "req": "GET /api/timeline/bucket?month=2026-1",
+     "status": 400,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    },
+    {
+     "req": "GET /api/timeline/bucket?month=x",
+     "status": 400,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    },
+    {
+     "req": "GET /api/timeline/bucket?month=",
+     "status": 400,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    }
+   ],
+   "upstream": {}
+  },
+  "server: streams thumbnails and previews with private caching and revalidation": {
+   "responses": [
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    },
+    {
+     "req": "GET /media/<uuid>/thumbnail",
+     "status": 304,
+     "type": null,
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /media/<uuid>/preview",
+     "status": 200,
+     "type": "image/png",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    }
+   ],
+   "upstream": {
+    "GET /api/assets/<uuid>/thumbnail": 3
+   }
+  },
+  "server: refuses malformed media requests without calling Immich": {
+   "responses": [
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    },
+    {
+     "req": "GET /media/not-a-uuid/thumbnail",
+     "status": 400,
+     "type": "application/json; charset=utf-8",
+     "cache": null,
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    },
+    {
+     "req": "GET /media/<uuid>/original",
+     "status": 400,
+     "type": "application/json; charset=utf-8",
+     "cache": null,
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    },
+    {
+     "req": "GET /media/..%2F..%2Fapi%2Fusers%2Fme/thumbnail",
+     "status": 400,
+     "type": "application/json; charset=utf-8",
+     "cache": null,
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    }
+   ],
+   "upstream": {}
+  },
+  "server: passes 404 through for unknown assets": {
+   "responses": [
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    },
+    {
+     "req": "GET /media/<uuid>/thumbnail",
+     "status": 404,
+     "type": "application/json; charset=utf-8",
+     "cache": null,
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    }
+   ],
+   "upstream": {
+    "GET /api/assets/<uuid>/thumbnail": 1
+   }
+  },
+  "server: ends the session when Immich no longer accepts the token": {
+   "responses": [
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    },
+    {
+     "req": "GET /api/timeline/buckets",
+     "status": 401,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [
+      "ep_session=<v>; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": {
+      "error": "string"
+     }
+    },
+    {
+     "req": "GET /",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/auth/login",
+     "cookies": [],
+     "body": "Found. Redirecting to /auth/login"
+    }
+   ],
+   "upstream": {
+    "GET /api/timeline/buckets": 1
+   }
+  },
+  "server: API and media answer 401 without a session": {
+   "responses": [
+    {
+     "req": "GET /api/timeline/buckets",
+     "status": 401,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    },
+    {
+     "req": "GET /media/<uuid>/thumbnail",
+     "status": 401,
+     "type": "application/json; charset=utf-8",
+     "cache": null,
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    },
+    {
+     "req": "GET /api/timeline/buckets",
+     "status": 401,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    }
+   ],
+   "upstream": {}
+  },
+  "server: health check and static files work": {
+   "responses": [
+    {
+     "req": "GET /healthz",
+     "status": 200,
+     "type": "text/plain; charset=utf-8",
+     "cache": null,
+     "location": null,
+     "cookies": [],
+     "body": "ok"
+    },
+    {
+     "req": "GET /static/app.js",
+     "status": 200,
+     "type": "text/javascript; charset=utf-8",
+     "cache": "public, max-age=0",
+     "location": null,
+     "cookies": [],
+     "body": "import { estimateMonthHeight, formatDateTime, formatDay, formatDuration, groupByDay, justify, localTime } from './layout.js';\n\nconst PLAY_ICON = '<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M"
+    },
+    {
+     "req": "GET /static/layout.js",
+     "status": 200,
+     "type": "text/javascript; charset=utf-8",
+     "cache": "public, max-age=0",
+     "location": null,
+     "cookies": [],
+     "body": "// Pure layout and date helpers, shared by the browser and the tests\n\n// Justified rows like Immich's grid: fill each row to `width` at about `targetHeight`;\n// the last, incomplete row keeps the targ"
+    },
+    {
+     "req": "GET /static/app.css",
+     "status": 200,
+     "type": "text/css; charset=utf-8",
+     "cache": "public, max-age=0",
+     "location": null,
+     "cookies": [],
+     "body": ":root {\n    color-scheme: light dark;\n    --bg: #ffffff;\n    --surface: #f4f5f9;\n    --text: #1d1f27;\n    --muted: #5d6170;\n    --accent: #4250af;\n    --accent-text: #ffffff;\n    --border: #e3e5ee;\n  "
+    },
+    {
+     "req": "GET /static/edit/editor.js",
+     "status": 200,
+     "type": "text/javascript; charset=utf-8",
+     "cache": "public, max-age=0",
+     "location": null,
+     "cookies": [],
+     "body": "import { ADJUST_KEYS, ADJUST_LABELS, ASPECTS, MAX_ANGLE, UNIPOLAR, defaultRecipe, normalizeRecipe, recipesEqual } from './recipe.js';\nimport { aspectValue, constrainRect, cropToPixels, defaultRect, fi"
+    },
+    {
+     "req": "GET /static/edit/pipeline.js",
+     "status": 200,
+     "type": "text/javascript; charset=utf-8",
+     "cache": "public, max-age=0",
+     "location": null,
+     "cookies": [],
+     "body": "// Pixel pipeline shared by the browser preview (Web Worker) and the server renderer\n// (Node worker). Images are { width, height, data: Float32Array RGB in 0..1, sRGB-encoded }.\n// One implementation"
+    },
+    {
+     "req": "GET /static/icon.svg",
+     "status": 200,
+     "type": "image/svg+xml",
+     "cache": "public, max-age=0",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /static/app.js",
+     "status": 200,
+     "type": "text/javascript; charset=utf-8",
+     "cache": "public, max-age=0",
+     "location": null,
+     "cookies": [],
+     "body": "import { estimateMonthHeight, formatDateTime, formatDay, formatDuration, groupByDay, justify, localTime } from './layout.js';\n\nconst PLAY_ICON = '<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M"
+    },
+    {
+     "req": "GET /static/app.css",
+     "status": 200,
+     "type": "text/css; charset=utf-8",
+     "cache": "public, max-age=0",
+     "location": null,
+     "cookies": [],
+     "body": ":root {\n    color-scheme: light dark;\n    --bg: #ffffff;\n    --surface: #f4f5f9;\n    --text: #1d1f27;\n    --muted: #5d6170;\n    --accent: #4250af;\n    --accent-text: #ffffff;\n    --border: #e3e5ee;\n  "
+    },
+    {
+     "req": "GET /static/nope.js",
+     "status": 404,
+     "type": "text/html; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": "html:a99a500890ffe379"
+    }
+   ],
+   "upstream": {}
+  },
+  "server: sends security headers": {
+   "responses": [
+    {
+     "req": "GET /signed-out",
+     "status": 200,
+     "type": "text/html; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": "html:28b008e8b9f943a5"
+    }
+   ],
+   "upstream": {}
+  },
+  "server: unknown pages are a 404 page, unknown API paths a JSON 404": {
+   "responses": [
+    {
+     "req": "GET /nope",
+     "status": 404,
+     "type": "text/html; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": "html:a99a500890ffe379"
+    },
+    {
+     "req": "GET /api/nope",
+     "status": 404,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    }
+   ],
+   "upstream": {}
+  },
+  "server: sign-out requires a same-origin request": {
+   "responses": [
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    },
+    {
+     "req": "POST /auth/logout",
+     "status": 403,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": "Cross-origin request refused"
+    },
+    {
+     "req": "GET /api/timeline/buckets",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": [
+      {
+       "month": "string",
+       "count": "number"
+      }
+     ]
+    },
+    {
+     "req": "POST /auth/logout",
+     "status": 403,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": "Cross-origin request refused"
+    }
+   ],
+   "upstream": {
+    "GET /api/timeline/buckets": 1
+   }
+  },
+  "server: sign-out ends the Immich session and the local session": {
+   "responses": [
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    },
+    {
+     "req": "POST /auth/logout",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/signed-out",
+     "cookies": [
+      "ep_session=<v>; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /signed-out"
+    },
+    {
+     "req": "GET /api/timeline/buckets",
+     "status": 401,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    },
+    {
+     "req": "GET /signed-out",
+     "status": 200,
+     "type": "text/html; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": "html:28b008e8b9f943a5"
+    }
+   ],
+   "upstream": {
+    "POST /api/auth/logout": 1
+   }
+  },
+  "server: mobile API needs a valid Immich token and serves the user's suggestions": {
+   "responses": [],
+   "upstream": {
+    "GET /api/users/me": 2
+   }
+  },
+  "server: session: token stored encrypted with a key from the cookie, keyed by sha256(cookie)": {
+   "responses": [
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    }
+   ],
+   "upstream": {}
+  },
+  "server: session: tampered cookies and a token row swapped from another session find no session": {
+   "responses": [
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    },
+    {
+     "req": "GET /",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/auth/login",
+     "cookies": [],
+     "body": "Found. Redirecting to /auth/login"
+    },
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    },
+    {
+     "req": "GET /",
+     "status": 200,
+     "type": "text/html; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": "html:a7ff0525efa20acb"
+    }
+   ],
+   "upstream": {}
+  },
+  "server: session: ends after 90 idle days; use within the hour does not touch last_seen, later use does": {
+   "responses": [
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    },
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    },
+    {
+     "req": "GET /",
+     "status": 200,
+     "type": "text/html; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": "html:a7ff0525efa20acb"
+    }
+   ],
+   "upstream": {}
+  },
+  "server: session: the session cookie is HttpOnly, SameSite=Lax, path / with a 90-day max age; the login cookie lives on /auth": {
+   "responses": [],
+   "upstream": {}
+  },
+  "server: session: login state is single-use across browsers": {
+   "responses": [
+    {
+     "req": "GET /auth/login",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 400,
+     "type": "text/html; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "html:c468c107059fc19c"
+    }
+   ],
+   "upstream": {}
+  },
+  "edits: the editor page and context require a session": {
+   "responses": [
+    {
+     "req": "GET /edit/<uuid>",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/auth/login?return=%2Fedit%2F<uuid>",
+     "cookies": [],
+     "body": "Found. Redirecting to /auth/login?return=%2Fedit%2F<uuid>"
+    },
+    {
+     "req": "GET /api/edit/<uuid>",
+     "status": 401,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    },
+    {
+     "req": "GET /edit/not-a-uuid",
+     "status": 404,
+     "type": "text/html; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": "html:058f2f0dab3b9168"
+    },
+    {
+     "req": "GET /edit/<uuid>",
+     "status": 200,
+     "type": "text/html; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": "html:6bdb2f20f77a1aac"
+    },
+    {
+     "req": "GET /api/edit/not-a-uuid",
+     "status": 400,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    }
+   ],
+   "upstream": {}
+  },
+  "edits: context of an unedited photo starts from an empty recipe and hides people data": {
+   "responses": [
+    {
+     "req": "GET /api/edit/<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "original": {
+       "id": "string",
+       "fileName": "string",
+       "type": "string",
+       "width": "number",
+       "height": "number",
+       "takenAt": "string",
+       "mime": "string"
+      },
+      "editable": "boolean",
+      "previewUrl": "string",
+      "stackId": null,
+      "shownEditId": null,
+      "recipe": {
+       "v": "number",
+       "source": {
+        "kind": "string"
+       },
+       "geometry": {
+        "rotate90": "number",
+        "angle": "number",
+        "aspect": "string",
+        "crop": null
+       },
+       "adjust": {
+        "hdr": "number",
+        "brightness": "number",
+        "contrast": "number",
+        "whitePoint": "number",
+        "highlights": "number",
+        "shadows": "number",
+        "blackPoint": "number",
+        "saturation": "number",
+        "warmth": "number",
+        "tint": "number",
+        "skinTone": "number",
+        "blueTone": "number",
+        "pop": "number",
+        "vignette": "number"
+       },
+       "filter": {
+        "id": "string",
+        "strength": "number"
+       },
+       "tools": {
+        "sky": {
+         "palette": "string",
+         "strength": "number"
+        },
+        "colorFocus": {
+         "strength": "number"
+        },
+        "portraitLight": {
+         "x": "number",
+         "y": "number",
+         "strength": "number"
+        },
+        "blur": {
+         "strength": "number",
+         "focus": {
+          "x": "number",
+          "y": "number"
+         }
+        }
+       },
+       "advanced": {
+        "exposure": "number",
+        "clarity": "number",
+        "dehaze": "number",
+        "levels": {
+         "inBlack": "number",
+         "inWhite": "number",
+         "gamma": "number",
+         "outBlack": "number",
+         "outWhite": "number"
+        },
+        "curves": {
+         "rgb": [],
+         "r": [],
+         "g": [],
+         "b": []
+        },
+        "hsl": {
+         "red": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "orange": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "yellow": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "green": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "aqua": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "blue": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "purple": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "magenta": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         }
+        },
+        "grading": {
+         "shadows": {
+          "hue": "number",
+          "sat": "number"
+         },
+         "midtones": {
+          "hue": "number",
+          "sat": "number"
+         },
+         "highlights": {
+          "hue": "number",
+          "sat": "number"
+         },
+         "balance": "number",
+         "blending": "number"
+        },
+        "sharpen": {
+         "amount": "number",
+         "radius": "number"
+        },
+        "noise": "number",
+        "grain": "number",
+        "vignette": {
+         "amount": "number",
+         "midpoint": "number",
+         "roundness": "number",
+         "feather": "number"
+        }
+       }
+      },
+      "edits": []
+     }
+    }
+   ],
+   "upstream": {
+    "GET /api/assets/<uuid>": 1,
+    "GET /api/assets/<uuid>/metadata": 3
+   }
+  },
+  "edits: saving renders, uploads, stacks the new version on top and records the edit": {
+   "responses": [
+    {
+     "req": "POST /api/edit/<uuid>/save",
+     "status": 202,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "jobId": "string"
+     }
+    },
+    {
+     "req": "GET /api/jobs/<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "id": "string",
+      "userId": "string",
+      "status": "string",
+      "step": "string",
+      "result": {
+       "editId": "string",
+       "renderedAssetId": "string",
+       "width": "number",
+       "height": "number",
+       "from": "string",
+       "trashed": []
+      },
+      "error": null,
+      "createdAt": "number"
+     }
+    }
+   ],
+   "upstream": {
+    "GET /api/assets/<uuid>": 2,
+    "GET /api/assets/<uuid>/metadata": 2,
+    "GET /api/assets/<uuid>/original": 1,
+    "POST /api/assets": 1,
+    "POST /api/stacks": 1,
+    "PUT /api/assets/<uuid>": 1,
+    "PUT /api/assets/<uuid>/metadata": 1,
+    "PUT /api/assets/copy": 1
+   }
+  },
+  "edits: opening a rendered version edits its original, starting from the shown recipe": {
+   "responses": [
+    {
+     "req": "GET /api/edit/<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "original": {
+       "id": "string",
+       "fileName": "string",
+       "type": "string",
+       "width": "number",
+       "height": "number",
+       "takenAt": "string",
+       "mime": "string"
+      },
+      "editable": "boolean",
+      "previewUrl": "string",
+      "stackId": "string",
+      "shownEditId": "string",
+      "recipe": {
+       "v": "number",
+       "source": {
+        "kind": "string"
+       },
+       "geometry": {
+        "rotate90": "number",
+        "angle": "number",
+        "aspect": "string",
+        "crop": null
+       },
+       "adjust": {
+        "hdr": "number",
+        "brightness": "number",
+        "contrast": "number",
+        "whitePoint": "number",
+        "highlights": "number",
+        "shadows": "number",
+        "blackPoint": "number",
+        "saturation": "number",
+        "warmth": "number",
+        "tint": "number",
+        "skinTone": "number",
+        "blueTone": "number",
+        "pop": "number",
+        "vignette": "number"
+       },
+       "filter": {
+        "id": "string",
+        "strength": "number"
+       },
+       "tools": {
+        "sky": {
+         "palette": "string",
+         "strength": "number"
+        },
+        "colorFocus": {
+         "strength": "number"
+        },
+        "portraitLight": {
+         "x": "number",
+         "y": "number",
+         "strength": "number"
+        },
+        "blur": {
+         "strength": "number",
+         "focus": {
+          "x": "number",
+          "y": "number"
+         }
+        }
+       },
+       "advanced": {
+        "exposure": "number",
+        "clarity": "number",
+        "dehaze": "number",
+        "levels": {
+         "inBlack": "number",
+         "inWhite": "number",
+         "gamma": "number",
+         "outBlack": "number",
+         "outWhite": "number"
+        },
+        "curves": {
+         "rgb": [],
+         "r": [],
+         "g": [],
+         "b": []
+        },
+        "hsl": {
+         "red": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "orange": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "yellow": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "green": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "aqua": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "blue": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "purple": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "magenta": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         }
+        },
+        "grading": {
+         "shadows": {
+          "hue": "number",
+          "sat": "number"
+         },
+         "midtones": {
+          "hue": "number",
+          "sat": "number"
+         },
+         "highlights": {
+          "hue": "number",
+          "sat": "number"
+         },
+         "balance": "number",
+         "blending": "number"
+        },
+        "sharpen": {
+         "amount": "number",
+         "radius": "number"
+        },
+        "noise": "number",
+        "grain": "number",
+        "vignette": {
+         "amount": "number",
+         "midpoint": "number",
+         "roundness": "number",
+         "feather": "number"
+        }
+       }
+      },
+      "edits": [
+       {
+        "id": "string",
+        "createdAt": "string",
+        "source": "string",
+        "renderedAssetId": "string",
+        "summary": "string"
+       }
+      ]
+     }
+    }
+   ],
+   "upstream": {
+    "GET /api/assets/<uuid>": 1,
+    "GET /api/assets/<uuid>/metadata": 3,
+    "GET /api/stacks/<uuid>": 1
+   }
+  },
+  "edits: a second save merges into the same stack and becomes the shown version": {
+   "responses": [
+    {
+     "req": "POST /api/edit/<uuid>/save",
+     "status": 202,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "jobId": "string"
+     }
+    },
+    {
+     "req": "GET /api/jobs/<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "id": "string",
+      "userId": "string",
+      "status": "string",
+      "step": "string",
+      "result": {
+       "editId": "string",
+       "renderedAssetId": "string",
+       "width": "number",
+       "height": "number",
+       "from": "string",
+       "trashed": []
+      },
+      "error": null,
+      "createdAt": "number"
+     }
+    }
+   ],
+   "upstream": {
+    "GET /api/assets/<uuid>": 2,
+    "GET /api/assets/<uuid>/metadata": 2,
+    "GET /api/assets/<uuid>/original": 1,
+    "POST /api/assets": 1,
+    "POST /api/stacks": 1,
+    "PUT /api/assets/<uuid>": 1,
+    "PUT /api/assets/<uuid>/metadata": 1,
+    "PUT /api/assets/copy": 1
+   }
+  },
+  "edits: switching the shown version moves the stack primary": {
+   "responses": [
+    {
+     "req": "POST /api/edit/<uuid>/show",
+     "status": 400,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    }
+   ],
+   "upstream": {
+    "GET /api/assets/<uuid>": 2,
+    "GET /api/assets/<uuid>/metadata": 6,
+    "PUT /api/stacks/<uuid>": 2
+   }
+  },
+  "edits: discarding the shown version hands over to the newest remaining one, then trashes it": {
+   "responses": [
+    {
+     "req": "POST /api/edit/<uuid>/show",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "ok": "boolean"
+     }
+    },
+    {
+     "req": "POST /api/edit/<uuid>/discard",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "remaining": "number"
+     }
+    }
+   ],
+   "upstream": {
+    "DELETE /api/assets": 1,
+    "DELETE /api/stacks/<uuid>/assets/<uuid>": 1,
+    "GET /api/assets/<uuid>": 2,
+    "GET /api/assets/<uuid>/metadata": 4,
+    "GET /api/stacks/<uuid>": 1,
+    "PUT /api/assets/<uuid>/metadata": 1,
+    "PUT /api/stacks/<uuid>": 2
+   }
+  },
+  "edits: discarding all edits dissolves the stack and removes the metadata": {
+   "responses": [
+    {
+     "req": "POST /api/edit/<uuid>/discard",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "remaining": "number"
+     }
+    }
+   ],
+   "upstream": {
+    "DELETE /api/assets": 1,
+    "DELETE /api/assets/<uuid>/metadata/editor-photos": 1,
+    "DELETE /api/stacks/<uuid>": 1,
+    "GET /api/assets/<uuid>": 1,
+    "GET /api/assets/<uuid>/metadata": 2,
+    "GET /api/stacks/<uuid>": 1
+   }
+  },
+  "edits: refuses empty edits, unknown edits and cross-origin writes": {
+   "responses": [
+    {
+     "req": "POST /api/edit/<uuid>/save",
+     "status": 202,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "jobId": "string"
+     }
+    },
+    {
+     "req": "GET /api/jobs/<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "id": "string",
+      "userId": "string",
+      "status": "string",
+      "step": "string",
+      "result": null,
+      "error": "string",
+      "createdAt": "number",
+      "unauthorized": "boolean"
+     }
+    },
+    {
+     "req": "POST /api/edit/<uuid>/discard",
+     "status": 400,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    }
+   ],
+   "upstream": {
+    "GET /api/assets/<uuid>/metadata": 3
+   }
+  },
+  "edits: a video is not editable and cannot be saved": {
+   "responses": [
+    {
+     "req": "GET /api/edit/<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "original": {
+       "id": "string",
+       "fileName": "string",
+       "type": "string",
+       "width": "number",
+       "height": "number",
+       "takenAt": "string",
+       "mime": "string"
+      },
+      "editable": "boolean",
+      "previewUrl": "string",
+      "stackId": null,
+      "shownEditId": null,
+      "recipe": {
+       "v": "number",
+       "source": {
+        "kind": "string"
+       },
+       "geometry": {
+        "rotate90": "number",
+        "angle": "number",
+        "aspect": "string",
+        "crop": null
+       },
+       "adjust": {
+        "hdr": "number",
+        "brightness": "number",
+        "contrast": "number",
+        "whitePoint": "number",
+        "highlights": "number",
+        "shadows": "number",
+        "blackPoint": "number",
+        "saturation": "number",
+        "warmth": "number",
+        "tint": "number",
+        "skinTone": "number",
+        "blueTone": "number",
+        "pop": "number",
+        "vignette": "number"
+       },
+       "filter": {
+        "id": "string",
+        "strength": "number"
+       },
+       "tools": {
+        "sky": {
+         "palette": "string",
+         "strength": "number"
+        },
+        "colorFocus": {
+         "strength": "number"
+        },
+        "portraitLight": {
+         "x": "number",
+         "y": "number",
+         "strength": "number"
+        },
+        "blur": {
+         "strength": "number",
+         "focus": {
+          "x": "number",
+          "y": "number"
+         }
+        }
+       },
+       "advanced": {
+        "exposure": "number",
+        "clarity": "number",
+        "dehaze": "number",
+        "levels": {
+         "inBlack": "number",
+         "inWhite": "number",
+         "gamma": "number",
+         "outBlack": "number",
+         "outWhite": "number"
+        },
+        "curves": {
+         "rgb": [],
+         "r": [],
+         "g": [],
+         "b": []
+        },
+        "hsl": {
+         "red": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "orange": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "yellow": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "green": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "aqua": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "blue": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "purple": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "magenta": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         }
+        },
+        "grading": {
+         "shadows": {
+          "hue": "number",
+          "sat": "number"
+         },
+         "midtones": {
+          "hue": "number",
+          "sat": "number"
+         },
+         "highlights": {
+          "hue": "number",
+          "sat": "number"
+         },
+         "balance": "number",
+         "blending": "number"
+        },
+        "sharpen": {
+         "amount": "number",
+         "radius": "number"
+        },
+        "noise": "number",
+        "grain": "number",
+        "vignette": {
+         "amount": "number",
+         "midpoint": "number",
+         "roundness": "number",
+         "feather": "number"
+        }
+       }
+      },
+      "edits": []
+     }
+    },
+    {
+     "req": "POST /api/edit/<uuid>/save",
+     "status": 202,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "jobId": "string"
+     }
+    },
+    {
+     "req": "GET /api/jobs/<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "id": "string",
+      "userId": "string",
+      "status": "string",
+      "step": "string",
+      "result": null,
+      "error": "string",
+      "createdAt": "number",
+      "unauthorized": "boolean"
+     }
+    }
+   ],
+   "upstream": {
+    "GET /api/assets/<uuid>": 2,
+    "GET /api/assets/<uuid>/metadata": 4
+   }
+  },
+  "edits: jobs are private to their user": {
+   "responses": [
+    {
+     "req": "POST /api/edit/<uuid>/save",
+     "status": 202,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "jobId": "string"
+     }
+    },
+    {
+     "req": "GET /api/jobs/<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "id": "string",
+      "userId": "string",
+      "status": "string",
+      "step": "string",
+      "result": {
+       "editId": "string",
+       "renderedAssetId": "string",
+       "width": "number",
+       "height": "number",
+       "from": "string",
+       "trashed": []
+      },
+      "error": null,
+      "createdAt": "number"
+     }
+    },
+    {
+     "req": "POST /api/edit/<uuid>/discard",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "remaining": "number"
+     }
+    }
+   ],
+   "upstream": {
+    "DELETE /api/assets": 1,
+    "DELETE /api/assets/<uuid>/metadata/editor-photos": 1,
+    "DELETE /api/stacks/<uuid>": 1,
+    "GET /api/assets/<uuid>": 3,
+    "GET /api/assets/<uuid>/metadata": 4,
+    "GET /api/assets/<uuid>/original": 1,
+    "GET /api/stacks/<uuid>": 1,
+    "POST /api/assets": 1,
+    "POST /api/stacks": 1,
+    "PUT /api/assets/<uuid>": 1,
+    "PUT /api/assets/<uuid>/metadata": 1,
+    "PUT /api/assets/copy": 1
+   }
+  },
+  "edits: save & replace original: the edit takes the original's place, the original goes to the trash": {
+   "responses": [
+    {
+     "req": "POST /api/edit/<uuid>/save",
+     "status": 202,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "jobId": "string"
+     }
+    },
+    {
+     "req": "GET /api/jobs/<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "id": "string",
+      "userId": "string",
+      "status": "string",
+      "step": "string",
+      "result": {
+       "editId": "string",
+       "renderedAssetId": "string",
+       "width": "number",
+       "height": "number",
+       "from": "string",
+       "replaced": "boolean"
+      },
+      "error": null,
+      "createdAt": "number"
+     }
+    },
+    {
+     "req": "GET /api/edit/<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "original": {
+       "id": "string",
+       "fileName": "string",
+       "type": "string",
+       "width": "number",
+       "height": "number",
+       "takenAt": "string",
+       "mime": "string"
+      },
+      "editable": "boolean",
+      "previewUrl": "string",
+      "stackId": null,
+      "shownEditId": "string",
+      "recipe": {
+       "v": "number",
+       "source": {
+        "kind": "string"
+       },
+       "geometry": {
+        "rotate90": "number",
+        "angle": "number",
+        "aspect": "string",
+        "crop": null
+       },
+       "adjust": {
+        "hdr": "number",
+        "brightness": "number",
+        "contrast": "number",
+        "whitePoint": "number",
+        "highlights": "number",
+        "shadows": "number",
+        "blackPoint": "number",
+        "saturation": "number",
+        "warmth": "number",
+        "tint": "number",
+        "skinTone": "number",
+        "blueTone": "number",
+        "pop": "number",
+        "vignette": "number"
+       },
+       "filter": {
+        "id": "string",
+        "strength": "number"
+       },
+       "tools": {
+        "sky": {
+         "palette": "string",
+         "strength": "number"
+        },
+        "colorFocus": {
+         "strength": "number"
+        },
+        "portraitLight": {
+         "x": "number",
+         "y": "number",
+         "strength": "number"
+        },
+        "blur": {
+         "strength": "number",
+         "focus": {
+          "x": "number",
+          "y": "number"
+         }
+        }
+       },
+       "advanced": {
+        "exposure": "number",
+        "clarity": "number",
+        "dehaze": "number",
+        "levels": {
+         "inBlack": "number",
+         "inWhite": "number",
+         "gamma": "number",
+         "outBlack": "number",
+         "outWhite": "number"
+        },
+        "curves": {
+         "rgb": [],
+         "r": [],
+         "g": [],
+         "b": []
+        },
+        "hsl": {
+         "red": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "orange": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "yellow": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "green": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "aqua": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "blue": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "purple": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         },
+         "magenta": {
+          "h": "number",
+          "s": "number",
+          "l": "number"
+         }
+        },
+        "grading": {
+         "shadows": {
+          "hue": "number",
+          "sat": "number"
+         },
+         "midtones": {
+          "hue": "number",
+          "sat": "number"
+         },
+         "highlights": {
+          "hue": "number",
+          "sat": "number"
+         },
+         "balance": "number",
+         "blending": "number"
+        },
+        "sharpen": {
+         "amount": "number",
+         "radius": "number"
+        },
+        "noise": "number",
+        "grain": "number",
+        "vignette": {
+         "amount": "number",
+         "midpoint": "number",
+         "roundness": "number",
+         "feather": "number"
+        }
+       }
+      },
+      "edits": [
+       {
+        "id": "string",
+        "createdAt": "string",
+        "source": "string",
+        "renderedAssetId": "string",
+        "summary": "string"
+       }
+      ]
+     }
+    }
+   ],
+   "upstream": {
+    "DELETE /api/assets": 1,
+    "DELETE /api/stacks/<uuid>": 1,
+    "GET /api/assets/<uuid>": 4,
+    "GET /api/assets/<uuid>/metadata": 5,
+    "GET /api/assets/<uuid>/original": 1,
+    "GET /api/stacks/<uuid>": 1,
+    "POST /api/assets": 1,
+    "POST /api/stacks": 1,
+    "PUT /api/assets/<uuid>": 1,
+    "PUT /api/assets/<uuid>/metadata": 2,
+    "PUT /api/assets/copy": 1
+   }
+  },
+  "edits: apply a suggestion: the original stays under the edit, the other photos of the subject (and their stacks) go to the trash": {
+   "responses": [
+    {
+     "req": "POST /api/edit/<uuid>/save",
+     "status": 202,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "jobId": "string"
+     }
+    },
+    {
+     "req": "GET /api/jobs/<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "id": "string",
+      "userId": "string",
+      "status": "string",
+      "step": "string",
+      "result": {
+       "editId": "string",
+       "renderedAssetId": "string",
+       "width": "number",
+       "height": "number",
+       "from": "string",
+       "trashed": []
+      },
+      "error": null,
+      "createdAt": "number"
+     }
+    },
+    {
+     "req": "GET /api/suggestions/apply-1/subject",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "assetId": "string",
+      "keepsRaw": "boolean",
+      "others": [
+       "string"
+      ]
+     }
+    },
+    {
+     "req": "POST /api/suggestions/apply-1/apply",
+     "status": 202,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "jobId": "string"
+     }
+    },
+    {
+     "req": "GET /api/jobs/<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "id": "string",
+      "userId": "string",
+      "status": "string",
+      "step": "string",
+      "result": {
+       "editId": "string",
+       "renderedAssetId": "string",
+       "width": "number",
+       "height": "number",
+       "from": "string",
+       "trashed": [
+        "string"
+       ]
+      },
+      "error": null,
+      "createdAt": "number"
+     }
+    },
+    {
+     "req": "POST /api/suggestions/apply-1/apply",
+     "status": 404,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    }
+   ],
+   "upstream": {
+    "DELETE /api/assets": 1,
+    "DELETE /api/stacks/<uuid>/assets/<uuid>": 1,
+    "GET /api/assets/<uuid>": 11,
+    "GET /api/assets/<uuid>/metadata": 3,
+    "GET /api/assets/<uuid>/original": 2,
+    "GET /api/stacks/<uuid>": 1,
+    "POST /api/assets": 2,
+    "POST /api/stacks": 3,
+    "PUT /api/assets/<uuid>": 2,
+    "PUT /api/assets/<uuid>/metadata": 2,
+    "PUT /api/assets/copy": 2
+   }
+  },
+  "enroll: sign-in on localhost enables background work without a webhook": {
+   "responses": [
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    },
+    {
+     "req": "GET /api/background",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "enabled": "boolean",
+      "webhook": "boolean",
+      "lastPoll": "string",
+      "pending": {},
+      "rawStacks": "number"
+     }
+    }
+   ],
+   "upstream": {}
+  },
+  "enroll: an existing session without background setup is enrolled once on its next request": {
+   "responses": [
+    {
+     "req": "GET /api/background",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "enabled": "boolean",
+      "webhook": "boolean",
+      "lastPoll": "string",
+      "pending": {
+       "subjects": "number",
+       "suggest-backfill": "number"
+      },
+      "rawStacks": "number"
+     }
+    },
+    {
+     "req": "GET /",
+     "status": 200,
+     "type": "text/html; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": "html:a7ff0525efa20acb"
+    }
+   ],
+   "upstream": {}
+  },
+  "enroll: a user who turned background work off is not re-enrolled": {
+   "responses": [
+    {
+     "req": "POST /background/stop",
+     "status": 200,
+     "type": "text/html; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": "html:0b641463c5c2a84e"
+    },
+    {
+     "req": "GET /api/background",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "enabled": "boolean",
+      "webhook": "boolean",
+      "lastPoll": "string",
+      "pending": {
+       "subjects": "number",
+       "suggest-backfill": "number"
+      },
+      "rawStacks": "number"
+     }
+    },
+    {
+     "req": "GET /",
+     "status": 200,
+     "type": "text/html; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": "html:a7ff0525efa20acb"
+    },
+    {
+     "req": "GET /api/background",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "enabled": "boolean",
+      "webhook": "boolean",
+      "lastPoll": "string",
+      "pending": {
+       "subjects": "number",
+       "suggest-backfill": "number"
+      },
+      "rawStacks": "number"
+     }
+    },
+    {
+     "req": "POST /background/stop",
+     "status": 403,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": "Cross-origin request refused"
+    }
+   ],
+   "upstream": {}
+  },
+  "enroll: signing in again turns background work back on": {
+   "responses": [
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    }
+   ],
+   "upstream": {}
+  },
+  "background: sign-in creates a limited API key and the upload webhook, then the backfill stacks existing pairs": {
+   "responses": [
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "https://editor.test/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; Secure; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to https://editor.test/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; Secure; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; Secure; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    },
+    {
+     "req": "GET /api/background",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "enabled": "boolean",
+      "webhook": "boolean",
+      "lastPoll": "string",
+      "pending": {
+       "pair": "number",
+       "subjects": "number",
+       "suggest-backfill": "number"
+      },
+      "rawStacks": "number"
+     }
+    }
+   ],
+   "upstream": {}
+  },
+  "background: a second sign-in reuses the key; a revoked key is replaced": {
+   "responses": [
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "https://editor.test/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; Secure; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to https://editor.test/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; Secure; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; Secure; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    },
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "https://editor.test/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; Secure; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to https://editor.test/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; Secure; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; Secure; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    },
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "https://editor.test/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; Secure; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to https://editor.test/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; Secure; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; Secure; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    }
+   ],
+   "upstream": {}
+  },
+  "background: sign-in deletes unused background keys and leaves other keys alone": {
+   "responses": [
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "https://editor.test/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; Secure; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to https://editor.test/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; Secure; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; Secure; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    }
+   ],
+   "upstream": {}
+  },
+  "background: webhooks need the per-user secret": {
+   "responses": [],
+   "upstream": {}
+  },
+  "background: new uploads found by the poll or announced by the webhook get paired once both halves exist": {
+   "responses": [
+    {
+     "req": "POST /api/background/check",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "ok": "boolean"
+     }
+    }
+   ],
+   "upstream": {}
+  },
+  "background: unstacking only undoes stacks the app made, and turns background work off": {
+   "responses": [
+    {
+     "req": "POST /background/unstack-raw",
+     "status": 200,
+     "type": "text/html; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": "html:3faa23735603ec18"
+    },
+    {
+     "req": "GET /api/background",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "enabled": "boolean",
+      "webhook": "boolean",
+      "lastPoll": "string",
+      "pending": {
+       "pair": "number"
+      },
+      "rawStacks": "number"
+     }
+    }
+   ],
+   "upstream": {
+    "DELETE /api/stacks/<uuid>": 2,
+    "GET /api/stacks/<uuid>": 2,
+    "POST /api/stacks": 1
+   }
+  },
+  "background: stopping background work deletes the key and the webhook": {
+   "responses": [
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "https://editor.test/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; Secure; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to https://editor.test/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; Secure; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; Secure; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    },
+    {
+     "req": "POST /background/stop",
+     "status": 200,
+     "type": "text/html; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": "html:0b641463c5c2a84e"
+    }
+   ],
+   "upstream": {}
+  },
+  "cleanup: photos without a suggestion become one cleanup card; Apply trashes the ticked ones with their RAW twin": {
+   "responses": [
+    {
+     "req": "GET /api/suggestions",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "window": null,
+      "text": null,
+      "suggestions": [],
+      "cleanup": {
+       "count": "number",
+       "previewIds": [
+        "string"
+       ]
+      }
+     }
+    },
+    {
+     "req": "GET /api/cleanup",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "assetIds": [
+       "string"
+      ]
+     }
+    },
+    {
+     "req": "POST /api/cleanup/apply",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "trashed": "number",
+      "assets": "number"
+     }
+    },
+    {
+     "req": "GET /api/suggestions",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "window": null,
+      "text": null,
+      "suggestions": [],
+      "cleanup": null
+     }
+    },
+    {
+     "req": "POST /api/cleanup/apply",
+     "status": 403,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": "Cross-origin request refused"
+    }
+   ],
+   "upstream": {
+    "DELETE /api/assets": 1,
+    "GET /api/assets/<uuid>": 5,
+    "GET /api/assets/<uuid>/metadata": 1,
+    "GET /api/stacks/st-pair": 1
+   }
+  },
+  "cleanup: edited, trashed and dismissed candidates drop out; screenshots and videos are never offered": {
+   "responses": [
+    {
+     "req": "POST /api/suggestions/prepare",
+     "status": 202,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "running": "boolean",
+      "done": "number",
+      "total": "number",
+      "outcomes": {}
+     }
+    },
+    {
+     "req": "GET /api/suggestions",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "window": null,
+      "text": null,
+      "suggestions": [],
+      "cleanup": {
+       "count": "number",
+       "previewIds": [
+        "string"
+       ]
+      }
+     }
+    },
+    {
+     "req": "POST /api/edit/<uuid>/save",
+     "status": 202,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "jobId": "string"
+     }
+    },
+    {
+     "req": "GET /api/jobs/<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "id": "string",
+      "userId": "string",
+      "status": "string",
+      "step": "string",
+      "result": {
+       "editId": "string",
+       "renderedAssetId": "string",
+       "width": "number",
+       "height": "number",
+       "from": "string",
+       "trashed": []
+      },
+      "error": null,
+      "createdAt": "number"
+     }
+    },
+    {
+     "req": "GET /api/cleanup",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "assetIds": [
+       "string"
+      ]
+     }
+    },
+    {
+     "req": "POST /api/cleanup/dismiss",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "ok": "boolean"
+     }
+    },
+    {
+     "req": "GET /api/suggestions",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "window": null,
+      "text": null,
+      "suggestions": [],
+      "cleanup": null
+     }
+    }
+   ],
+   "upstream": {
+    "GET /api/assets/<uuid>": 6,
+    "GET /api/assets/<uuid>/metadata": 3,
+    "GET /api/assets/<uuid>/original": 1,
+    "POST /api/assets": 1,
+    "POST /api/stacks": 1,
+    "PUT /api/assets/<uuid>": 1,
+    "PUT /api/assets/<uuid>/metadata": 1,
+    "PUT /api/assets/copy": 1
+   }
+  },
+  "cleanup: one notification per settled batch, a day after the first new suggestion, counting suggestion cards and the cleanup card": {
+   "responses": [
+    {
+     "req": "POST /api/background/check",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "ok": "boolean"
+     }
+    }
+   ],
+   "upstream": {}
+  },
+  "cleanup: uploads over a day end up in one notification; photos deleted meanwhile are dropped right before sending": {
+   "responses": [
+    {
+     "req": "POST /api/background/check",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "ok": "boolean"
+     }
+    }
+   ],
+   "upstream": {}
+  },
+  "cleanup: deleting a photo removes its suggestions and counts as a dismissal; photos trashed by applying a suggestion do not": {
+   "responses": [
+    {
+     "req": "POST /api/background/check",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "ok": "boolean"
+     }
+    },
+    {
+     "req": "GET /api/suggestions/del-1/before",
+     "status": 404,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    },
+    {
+     "req": "GET /api/suggestions?asset=<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "suggestions": []
+     }
+    },
+    {
+     "req": "POST /api/background/check",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "ok": "boolean"
+     }
+    }
+   ],
+   "upstream": {}
+  },
+  "cleanup: dismissing with the deletion dialog trashes the chosen photos of the subject; the suggestion goes either way": {
+   "responses": [
+    {
+     "req": "POST /api/suggestions/dt-1/dismiss",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "ok": "boolean",
+      "trashed": "number",
+      "deleted": "boolean"
+     }
+    },
+    {
+     "req": "GET /api/suggestions/dt-1/after",
+     "status": 404,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    },
+    {
+     "req": "POST /api/suggestions/dt-1/dismiss",
+     "status": 404,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    },
+    {
+     "req": "POST /api/suggestions/dt-keep/dismiss",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "ok": "boolean",
+      "trashed": "number",
+      "deleted": "boolean"
+     }
+    },
+    {
+     "req": "POST /api/suggestions/dt-plain/dismiss",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "ok": "boolean",
+      "trashed": "number"
+     }
+    },
+    {
+     "req": "POST /api/suggestions/nope/dismiss",
+     "status": 404,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    },
+    {
+     "req": "POST /api/background/check",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "ok": "boolean"
+     }
+    }
+   ],
+   "upstream": {
+    "DELETE /api/assets": 1,
+    "GET /api/assets/<uuid>": 3
+   }
+  },
+  "notifyoff: without a Gotify token nothing is sent, and old suggestions are not announced later": {
+   "responses": [
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    },
+    {
+     "req": "POST /api/background/check",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "ok": "boolean"
+     }
+    }
+   ],
+   "upstream": {}
+  },
+  "subjects: the greeting shows one suggestion per subject: the best edit of the most interesting photo": {
+   "responses": [
+    {
+     "req": "GET /api/suggestions",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "window": "string",
+      "text": "string",
+      "suggestions": [
+       {
+        "id": "string",
+        "assetId": "string",
+        "name": "string",
+        "why": "string",
+        "summary": "string",
+        "recipe": {
+         "adjust": {
+          "pop": "number"
+         }
+        }
+       }
+      ],
+      "cleanup": null
+     }
+    },
+    {
+     "req": "GET /api/suggestions/k1",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "id": "string",
+      "assetId": "string",
+      "name": "string",
+      "why": "string",
+      "recipe": {
+       "adjust": {
+        "pop": "number"
+       }
+      },
+      "status": "string"
+     }
+    },
+    {
+     "req": "GET /api/suggestions?asset=<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "suggestions": [
+       {
+        "id": "string",
+        "assetId": "string",
+        "name": "string",
+        "why": "string",
+        "recipe": {
+         "adjust": {
+          "pop": "number"
+         }
+        },
+        "summary": "string"
+       }
+      ]
+     }
+    }
+   ],
+   "upstream": {
+    "GET /api/users/me": 1
+   }
+  },
+  "subjects: a suggestion's subject: similar photos taken around the same time, stack by stack, prepared before it is shown": {
+   "responses": [
+    {
+     "req": "GET /api/suggestions",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "window": null,
+      "text": null,
+      "suggestions": [],
+      "cleanup": null
+     }
+    },
+    {
+     "req": "POST /api/background/check",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "ok": "boolean"
+     }
+    },
+    {
+     "req": "GET /api/suggestions",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "window": "string",
+      "text": "string",
+      "suggestions": [
+       {
+        "id": "string",
+        "assetId": "string",
+        "name": "string",
+        "why": "string",
+        "summary": "string",
+        "recipe": {}
+       }
+      ],
+      "cleanup": null
+     }
+    },
+    {
+     "req": "GET /api/suggestions/s1/subject",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "assetId": "string",
+      "keepsRaw": "boolean",
+      "others": [
+       "string"
+      ]
+     }
+    },
+    {
+     "req": "GET /api/suggestions/nope/subject",
+     "status": 404,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    }
+   ],
+   "upstream": {
+    "GET /api/assets/<uuid>": 12
+   }
+  },
+  "subjects: the subject route computes a subject on demand when none is stored": {
+   "responses": [
+    {
+     "req": "GET /api/suggestions/s1/subject",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "assetId": "string",
+      "keepsRaw": "boolean",
+      "others": [
+       "string"
+      ]
+     }
+    }
+   ],
+   "upstream": {
+    "GET /api/assets/<uuid>": 10,
+    "GET /api/assets/<uuid>/metadata": 2,
+    "GET /api/stacks/st-2": 1,
+    "GET /api/stacks/st-sky": 1,
+    "POST /api/search/metadata": 1
+   }
+  },
+  "suggest: prepares suggestions with previews for new photos, shows them in the greeting, and learns from a dismissal": {
+   "responses": [
+    {
+     "req": "POST /api/suggestions/prepare",
+     "status": 202,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "running": "boolean",
+      "done": "number",
+      "total": "number",
+      "outcomes": {}
+     }
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/before",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/after",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/before",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/after",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/before",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/after",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/before",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/after",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/before",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/after",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/before",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/after",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/before",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/after",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/before",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/after",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/before",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/after",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/before",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/after",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/before",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/after",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/before",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions/<uuid>/after",
+     "status": 200,
+     "type": "image/jpeg",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/suggestions",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "window": "string",
+      "text": "string",
+      "suggestions": [
+       {
+        "id": "string",
+        "assetId": "string",
+        "name": "string",
+        "why": "string",
+        "summary": "string",
+        "recipe": {
+         "v": "number",
+         "source": {
+          "kind": "string"
+         },
+         "geometry": {
+          "rotate90": "number",
+          "angle": "number",
+          "aspect": "string",
+          "crop": null
+         },
+         "adjust": {
+          "hdr": "number",
+          "brightness": "number",
+          "contrast": "number",
+          "whitePoint": "number",
+          "highlights": "number",
+          "shadows": "number",
+          "blackPoint": "number",
+          "saturation": "number",
+          "warmth": "number",
+          "tint": "number",
+          "skinTone": "number",
+          "blueTone": "number",
+          "pop": "number",
+          "vignette": "number"
+         },
+         "filter": {
+          "id": "string",
+          "strength": "number"
+         },
+         "tools": {
+          "sky": {
+           "palette": "string",
+           "strength": "number"
+          },
+          "colorFocus": {
+           "strength": "number"
+          },
+          "portraitLight": {
+           "x": "number",
+           "y": "number",
+           "strength": "number"
+          },
+          "blur": {
+           "strength": "number",
+           "focus": {
+            "x": "number",
+            "y": "number"
+           }
+          }
+         },
+         "advanced": {
+          "exposure": "number",
+          "clarity": "number",
+          "dehaze": "number",
+          "levels": {
+           "inBlack": "number",
+           "inWhite": "number",
+           "gamma": "number",
+           "outBlack": "number",
+           "outWhite": "number"
+          },
+          "curves": {
+           "rgb": [],
+           "r": [],
+           "g": [],
+           "b": []
+          },
+          "hsl": {
+           "red": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           },
+           "orange": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           },
+           "yellow": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           },
+           "green": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           },
+           "aqua": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           },
+           "blue": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           },
+           "purple": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           },
+           "magenta": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           }
+          },
+          "grading": {
+           "shadows": {
+            "hue": "number",
+            "sat": "number"
+           },
+           "midtones": {
+            "hue": "number",
+            "sat": "number"
+           },
+           "highlights": {
+            "hue": "number",
+            "sat": "number"
+           },
+           "balance": "number",
+           "blending": "number"
+          },
+          "sharpen": {
+           "amount": "number",
+           "radius": "number"
+          },
+          "noise": "number",
+          "grain": "number",
+          "vignette": {
+           "amount": "number",
+           "midpoint": "number",
+           "roundness": "number",
+           "feather": "number"
+          }
+         }
+        }
+       }
+      ],
+      "cleanup": null
+     }
+    },
+    {
+     "req": "POST /api/suggestions/<uuid>/dismiss",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "ok": "boolean",
+      "trashed": "number"
+     }
+    },
+    {
+     "req": "GET /api/suggestions",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "window": "string",
+      "text": "string",
+      "suggestions": [
+       {
+        "id": "string",
+        "assetId": "string",
+        "name": "string",
+        "why": "string",
+        "summary": "string",
+        "recipe": {
+         "v": "number",
+         "source": {
+          "kind": "string"
+         },
+         "geometry": {
+          "rotate90": "number",
+          "angle": "number",
+          "aspect": "string",
+          "crop": null
+         },
+         "adjust": {
+          "hdr": "number",
+          "brightness": "number",
+          "contrast": "number",
+          "whitePoint": "number",
+          "highlights": "number",
+          "shadows": "number",
+          "blackPoint": "number",
+          "saturation": "number",
+          "warmth": "number",
+          "tint": "number",
+          "skinTone": "number",
+          "blueTone": "number",
+          "pop": "number",
+          "vignette": "number"
+         },
+         "filter": {
+          "id": "string",
+          "strength": "number"
+         },
+         "tools": {
+          "sky": {
+           "palette": "string",
+           "strength": "number"
+          },
+          "colorFocus": {
+           "strength": "number"
+          },
+          "portraitLight": {
+           "x": "number",
+           "y": "number",
+           "strength": "number"
+          },
+          "blur": {
+           "strength": "number",
+           "focus": {
+            "x": "number",
+            "y": "number"
+           }
+          }
+         },
+         "advanced": {
+          "exposure": "number",
+          "clarity": "number",
+          "dehaze": "number",
+          "levels": {
+           "inBlack": "number",
+           "inWhite": "number",
+           "gamma": "number",
+           "outBlack": "number",
+           "outWhite": "number"
+          },
+          "curves": {
+           "rgb": [],
+           "r": [],
+           "g": [],
+           "b": []
+          },
+          "hsl": {
+           "red": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           },
+           "orange": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           },
+           "yellow": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           },
+           "green": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           },
+           "aqua": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           },
+           "blue": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           },
+           "purple": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           },
+           "magenta": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           }
+          },
+          "grading": {
+           "shadows": {
+            "hue": "number",
+            "sat": "number"
+           },
+           "midtones": {
+            "hue": "number",
+            "sat": "number"
+           },
+           "highlights": {
+            "hue": "number",
+            "sat": "number"
+           },
+           "balance": "number",
+           "blending": "number"
+          },
+          "sharpen": {
+           "amount": "number",
+           "radius": "number"
+          },
+          "noise": "number",
+          "grain": "number",
+          "vignette": {
+           "amount": "number",
+           "midpoint": "number",
+           "roundness": "number",
+           "feather": "number"
+          }
+         }
+        }
+       }
+      ],
+      "cleanup": null
+     }
+    }
+   ],
+   "upstream": {
+    "GET /api/assets/<uuid>": 78,
+    "GET /api/assets/<uuid>/metadata": 6,
+    "GET /api/assets/<uuid>/thumbnail": 6,
+    "GET /api/users/me": 1,
+    "POST /api/search/metadata": 12
+   }
+  },
+  "suggest: each photo is processed once": {
+   "responses": [
+    {
+     "req": "POST /api/suggestions/prepare",
+     "status": 202,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "running": "boolean",
+      "done": "number",
+      "total": "number",
+      "outcomes": {}
+     }
+    }
+   ],
+   "upstream": {}
+  },
+  "suggest: older uploads widen the greeting window": {
+   "responses": [
+    {
+     "req": "GET /api/suggestions",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "window": "string",
+      "text": "string",
+      "suggestions": [
+       {
+        "id": "string",
+        "assetId": "string",
+        "name": "string",
+        "why": "string",
+        "summary": "string",
+        "recipe": {
+         "v": "number",
+         "source": {
+          "kind": "string"
+         },
+         "geometry": {
+          "rotate90": "number",
+          "angle": "number",
+          "aspect": "string",
+          "crop": null
+         },
+         "adjust": {
+          "hdr": "number",
+          "brightness": "number",
+          "contrast": "number",
+          "whitePoint": "number",
+          "highlights": "number",
+          "shadows": "number",
+          "blackPoint": "number",
+          "saturation": "number",
+          "warmth": "number",
+          "tint": "number",
+          "skinTone": "number",
+          "blueTone": "number",
+          "pop": "number",
+          "vignette": "number"
+         },
+         "filter": {
+          "id": "string",
+          "strength": "number"
+         },
+         "tools": {
+          "sky": {
+           "palette": "string",
+           "strength": "number"
+          },
+          "colorFocus": {
+           "strength": "number"
+          },
+          "portraitLight": {
+           "x": "number",
+           "y": "number",
+           "strength": "number"
+          },
+          "blur": {
+           "strength": "number",
+           "focus": {
+            "x": "number",
+            "y": "number"
+           }
+          }
+         },
+         "advanced": {
+          "exposure": "number",
+          "clarity": "number",
+          "dehaze": "number",
+          "levels": {
+           "inBlack": "number",
+           "inWhite": "number",
+           "gamma": "number",
+           "outBlack": "number",
+           "outWhite": "number"
+          },
+          "curves": {
+           "rgb": [],
+           "r": [],
+           "g": [],
+           "b": []
+          },
+          "hsl": {
+           "red": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           },
+           "orange": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           },
+           "yellow": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           },
+           "green": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           },
+           "aqua": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           },
+           "blue": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           },
+           "purple": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           },
+           "magenta": {
+            "h": "number",
+            "s": "number",
+            "l": "number"
+           }
+          },
+          "grading": {
+           "shadows": {
+            "hue": "number",
+            "sat": "number"
+           },
+           "midtones": {
+            "hue": "number",
+            "sat": "number"
+           },
+           "highlights": {
+            "hue": "number",
+            "sat": "number"
+           },
+           "balance": "number",
+           "blending": "number"
+          },
+          "sharpen": {
+           "amount": "number",
+           "radius": "number"
+          },
+          "noise": "number",
+          "grain": "number",
+          "vignette": {
+           "amount": "number",
+           "midpoint": "number",
+           "roundness": "number",
+           "feather": "number"
+          }
+         }
+        }
+       }
+      ],
+      "cleanup": null
+     }
+    },
+    {
+     "req": "POST /api/suggestions/<uuid>/dismiss",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "ok": "boolean",
+      "trashed": "number"
+     }
+    },
+    {
+     "req": "GET /api/suggestions",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "window": null,
+      "text": null,
+      "suggestions": [],
+      "cleanup": null
+     }
+    }
+   ],
+   "upstream": {}
+  },
+  "suggest: accepting with tweaks teaches strength; edited photos and RAW halves are skipped": {
+   "responses": [
+    {
+     "req": "GET /api/suggestions?asset=<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "suggestions": [
+       {
+        "id": "string",
+        "assetId": "string",
+        "name": "string",
+        "why": "string",
+        "recipe": {
+         "adjust": {
+          "pop": "number",
+          "saturation": "number"
+         }
+        },
+        "summary": "string"
+       }
+      ]
+     }
+    },
+    {
+     "req": "POST /api/edit/<uuid>/save",
+     "status": 202,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "jobId": "string"
+     }
+    },
+    {
+     "req": "GET /api/jobs/<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "id": "string",
+      "userId": "string",
+      "status": "string",
+      "step": "string",
+      "result": {
+       "editId": "string",
+       "renderedAssetId": "string",
+       "width": "number",
+       "height": "number",
+       "from": "string",
+       "trashed": []
+      },
+      "error": null,
+      "createdAt": "number"
+     }
+    },
+    {
+     "req": "POST /api/suggestions/prepare",
+     "status": 202,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "running": "boolean",
+      "done": "number",
+      "total": "number",
+      "outcomes": {}
+     }
+    }
+   ],
+   "upstream": {
+    "GET /api/assets/<uuid>": 5,
+    "GET /api/assets/<uuid>/metadata": 4,
+    "GET /api/assets/<uuid>/original": 1,
+    "POST /api/assets": 1,
+    "POST /api/stacks": 1,
+    "PUT /api/assets/<uuid>": 1,
+    "PUT /api/assets/<uuid>/metadata": 1,
+    "PUT /api/assets/copy": 1
+   }
+  },
+  "suggest: learner versions: at most five snapshots per user are kept": {
+   "responses": [
+    {
+     "req": "POST /api/suggestions/lv-0/dismiss",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "ok": "boolean",
+      "trashed": "number"
+     }
+    },
+    {
+     "req": "POST /api/suggestions/lv-1/dismiss",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "ok": "boolean",
+      "trashed": "number"
+     }
+    },
+    {
+     "req": "POST /api/suggestions/lv-2/dismiss",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "ok": "boolean",
+      "trashed": "number"
+     }
+    },
+    {
+     "req": "POST /api/suggestions/lv-3/dismiss",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "ok": "boolean",
+      "trashed": "number"
+     }
+    },
+    {
+     "req": "POST /api/suggestions/lv-4/dismiss",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "ok": "boolean",
+      "trashed": "number"
+     }
+    },
+    {
+     "req": "POST /api/suggestions/lv-5/dismiss",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "ok": "boolean",
+      "trashed": "number"
+     }
+    },
+    {
+     "req": "POST /api/suggestions/lv-6/dismiss",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "ok": "boolean",
+      "trashed": "number"
+     }
+    }
+   ],
+   "upstream": {}
+  },
+  "masks: masks are computed from the preview on first use, then cached": {
+   "responses": [
+    {
+     "req": "GET /api/assets/<uuid>/masks",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "width": "number",
+      "height": "number",
+      "faces": [],
+      "kinds": [
+       "string"
+      ],
+      "coverage": {
+       "sky": "number",
+       "subject": "number",
+       "depth": "number"
+      }
+     }
+    }
+   ],
+   "upstream": {
+    "GET /api/assets/<uuid>/metadata": 1,
+    "GET /api/assets/<uuid>/thumbnail": 1
+   }
+  },
+  "masks: mask PNGs are served to users who can see the photo": {
+   "responses": [
+    {
+     "req": "GET /api/assets/<uuid>/masks/sky.png",
+     "status": 200,
+     "type": "image/png",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/assets/<uuid>/masks/sky",
+     "status": 200,
+     "type": "image/png",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/assets/<uuid>/masks/subject.png",
+     "status": 200,
+     "type": "image/png",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/assets/<uuid>/masks/subject",
+     "status": 200,
+     "type": "image/png",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/assets/<uuid>/masks/depth.png",
+     "status": 200,
+     "type": "image/png",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/assets/<uuid>/masks/depth",
+     "status": 200,
+     "type": "image/png",
+     "cache": "private, max-age=86400",
+     "location": null,
+     "cookies": [],
+     "body": null
+    },
+    {
+     "req": "GET /api/assets/<uuid>/masks/faces",
+     "status": 404,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    },
+    {
+     "req": "GET /api/assets/<uuid>/masks/info.json",
+     "status": 404,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    },
+    {
+     "req": "GET /api/assets/not-a-uuid/masks/sky.png",
+     "status": 400,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    },
+    {
+     "req": "GET /api/assets/<uuid>/masks/sky.png",
+     "status": 401,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "error": "string"
+     }
+    }
+   ],
+   "upstream": {
+    "GET /api/assets/<uuid>": 10,
+    "GET /api/users/me": 1
+   }
+  },
+  "masks: saving with Sky, Color focus and Blur renders with the masks": {
+   "responses": [
+    {
+     "req": "POST /api/edit/<uuid>/save",
+     "status": 202,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "jobId": "string"
+     }
+    },
+    {
+     "req": "GET /api/jobs/<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "id": "string",
+      "userId": "string",
+      "status": "string",
+      "step": "string",
+      "result": {
+       "editId": "string",
+       "renderedAssetId": "string",
+       "width": "number",
+       "height": "number",
+       "from": "string",
+       "trashed": []
+      },
+      "error": null,
+      "createdAt": "number"
+     }
+    },
+    {
+     "req": "POST /api/edit/<uuid>/save",
+     "status": 202,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "jobId": "string"
+     }
+    },
+    {
+     "req": "GET /api/jobs/<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "id": "string",
+      "userId": "string",
+      "status": "string",
+      "step": "string",
+      "result": {
+       "editId": "string",
+       "renderedAssetId": "string",
+       "width": "number",
+       "height": "number",
+       "from": "string",
+       "trashed": []
+      },
+      "error": null,
+      "createdAt": "number"
+     }
+    }
+   ],
+   "upstream": {
+    "GET /api/assets/<uuid>": 4,
+    "GET /api/assets/<uuid>/metadata": 4,
+    "GET /api/assets/<uuid>/original": 2,
+    "POST /api/assets": 2,
+    "POST /api/stacks": 2,
+    "PUT /api/assets/<uuid>": 2,
+    "PUT /api/assets/<uuid>/metadata": 2,
+    "PUT /api/assets/copy": 2
+   }
+  },
+  "render: saves every reference recipe from a synthetic 1600×1200 JPEG (kept for the JS/Rust comparison)": {
+   "responses": [
+    {
+     "req": "GET /auth/login?return=%2F",
+     "status": 302,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "<host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "cookies": [
+      "ep_login=<v>; Max-Age=600; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "Found. Redirecting to <host>/auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>"
+    },
+    {
+     "req": "GET /auth/callback?state=<tok>&session_state=fake-session&iss=https%3A%2F%2Fsso.example.test%2Frealms%2Ftest&code=<hex>",
+     "status": 303,
+     "type": "text/plain; charset=utf-8",
+     "cache": "private, no-store",
+     "location": "/",
+     "cookies": [
+      "ep_login=<v>; Path=/auth; Expires=<date>; HttpOnly; SameSite=Lax",
+      "ep_session=<v>; Max-Age=7776000; Path=/; Expires=<date>; HttpOnly; SameSite=Lax"
+     ],
+     "body": "See Other. Redirecting to /"
+    },
+    {
+     "req": "POST /api/edit/<uuid>/save",
+     "status": 202,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "jobId": "string"
+     }
+    },
+    {
+     "req": "GET /api/jobs/<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "id": "string",
+      "userId": "string",
+      "status": "string",
+      "step": "string",
+      "result": {
+       "editId": "string",
+       "renderedAssetId": "string",
+       "width": "number",
+       "height": "number",
+       "from": "string",
+       "trashed": []
+      },
+      "error": null,
+      "createdAt": "number"
+     }
+    },
+    {
+     "req": "POST /api/edit/<uuid>/discard",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "remaining": "number"
+     }
+    },
+    {
+     "req": "POST /api/edit/<uuid>/save",
+     "status": 202,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "jobId": "string"
+     }
+    },
+    {
+     "req": "GET /api/jobs/<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "id": "string",
+      "userId": "string",
+      "status": "string",
+      "step": "string",
+      "result": {
+       "editId": "string",
+       "renderedAssetId": "string",
+       "width": "number",
+       "height": "number",
+       "from": "string",
+       "trashed": []
+      },
+      "error": null,
+      "createdAt": "number"
+     }
+    },
+    {
+     "req": "POST /api/edit/<uuid>/discard",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "remaining": "number"
+     }
+    },
+    {
+     "req": "POST /api/edit/<uuid>/save",
+     "status": 202,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "jobId": "string"
+     }
+    },
+    {
+     "req": "GET /api/jobs/<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "id": "string",
+      "userId": "string",
+      "status": "string",
+      "step": "string",
+      "result": {
+       "editId": "string",
+       "renderedAssetId": "string",
+       "width": "number",
+       "height": "number",
+       "from": "string",
+       "trashed": []
+      },
+      "error": null,
+      "createdAt": "number"
+     }
+    },
+    {
+     "req": "POST /api/edit/<uuid>/discard",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "remaining": "number"
+     }
+    },
+    {
+     "req": "POST /api/edit/<uuid>/save",
+     "status": 202,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "jobId": "string"
+     }
+    },
+    {
+     "req": "GET /api/jobs/<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "id": "string",
+      "userId": "string",
+      "status": "string",
+      "step": "string",
+      "result": {
+       "editId": "string",
+       "renderedAssetId": "string",
+       "width": "number",
+       "height": "number",
+       "from": "string",
+       "trashed": []
+      },
+      "error": null,
+      "createdAt": "number"
+     }
+    },
+    {
+     "req": "POST /api/edit/<uuid>/discard",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "remaining": "number"
+     }
+    },
+    {
+     "req": "POST /api/edit/<uuid>/save",
+     "status": 202,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "jobId": "string"
+     }
+    },
+    {
+     "req": "GET /api/jobs/<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "id": "string",
+      "userId": "string",
+      "status": "string",
+      "step": "string",
+      "result": {
+       "editId": "string",
+       "renderedAssetId": "string",
+       "width": "number",
+       "height": "number",
+       "from": "string",
+       "trashed": []
+      },
+      "error": null,
+      "createdAt": "number"
+     }
+    },
+    {
+     "req": "POST /api/edit/<uuid>/discard",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "remaining": "number"
+     }
+    },
+    {
+     "req": "POST /api/edit/<uuid>/save",
+     "status": 202,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "jobId": "string"
+     }
+    },
+    {
+     "req": "GET /api/jobs/<uuid>",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "id": "string",
+      "userId": "string",
+      "status": "string",
+      "step": "string",
+      "result": {
+       "editId": "string",
+       "renderedAssetId": "string",
+       "width": "number",
+       "height": "number",
+       "from": "string",
+       "trashed": []
+      },
+      "error": null,
+      "createdAt": "number"
+     }
+    },
+    {
+     "req": "POST /api/edit/<uuid>/discard",
+     "status": 200,
+     "type": "application/json; charset=utf-8",
+     "cache": "private, no-store",
+     "location": null,
+     "cookies": [],
+     "body": {
+      "remaining": "number"
+     }
+    }
+   ],
+   "upstream": {
+    "DELETE /api/assets": 6,
+    "DELETE /api/assets/<uuid>/metadata/editor-photos": 6,
+    "DELETE /api/stacks/<uuid>": 6,
+    "GET /api/assets/<uuid>": 18,
+    "GET /api/assets/<uuid>/metadata": 24,
+    "GET /api/assets/<uuid>/original": 6,
+    "GET /api/stacks/<uuid>": 6,
+    "POST /api/assets": 6,
+    "POST /api/stacks": 6,
+    "PUT /api/assets/<uuid>": 6,
+    "PUT /api/assets/<uuid>/metadata": 6,
+    "PUT /api/assets/copy": 6
+   }
+  }
+ }
+}
