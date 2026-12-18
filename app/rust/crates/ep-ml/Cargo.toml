@@ -1,0 +1,20 @@
+[package]
+name = "ep-ml"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+description = "ONNX models of editor-photos: CLIP grader and Tools masks (port of src/ml/*.js)"
+
+[dependencies]
+ep-math = { path = "../ep-math" }
+# ONNX Runtime 1.31 (the JS app uses onnxruntime-node 1.31.1). `download-binaries` fetches pyke's
+# prebuilt runtime (ORT 1.31.0) at build time and links it statically, so the runtime image needs no
+# libonnxruntime.so and no ORT_DYLIB_PATH, only glibc + libstdc++. The linux archive needs GCC ≥ 13's
+# libstdc++ (`_M_replace_cold`): debian bookworm (GCC 12) fails to link, build and run on trixie
+# (e.g. rust:1-trixie → debian:trixie-slim). The builder needs network access to cdn.pyke.io.
+# Sessions are pinned to the CPU EP (src/session.rs): ort's default would pick CoreML on macOS.
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "ndarray", "download-binaries", "copy-dylibs", "api-31", "tls-rustls"] }
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+sha2 = "0.10"
+log = "0.4"
+serde_json = { version = "1", features = ["preserve_order"] }

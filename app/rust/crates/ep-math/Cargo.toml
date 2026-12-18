@@ -1,0 +1,9 @@
+[package]
+name = "ep-math"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+description = "Pixel pipeline of editor-photos (port of public/edit/*.js, bit-exact with V8)"
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }

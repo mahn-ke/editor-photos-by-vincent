@@ -1,0 +1,15 @@
+{
+  "width": 768,
+  "height": 576,
+  "faces": [],
+  "kinds": [
+    "sky",
+    "subject",
+    "depth"
+  ],
+  "coverage": {
+    "sky": 0.5171938295717593,
+    "subject": 0.009636773003472222,
+    "depth": 0.4476906105324074
+  }
+}

@@ -1,3 +1,9 @@
+# Context of the image build (deploy template: app/)
 node_modules
 data
 test/.tmp
+test-results
+e2e/.tmp
+e2e/report
+rust/target
+rust/parity

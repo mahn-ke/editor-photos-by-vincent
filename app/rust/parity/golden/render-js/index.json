@@ -1,0 +1,92 @@
+{
+  "straighten+adjust": {
+    "width": 1513,
+    "height": 1135,
+    "bytes": 521452,
+    "exif": {
+      "Make": "Fake",
+      "Model": "Camera",
+      "Software": "editor.photos.by.vincent.mahn.ke",
+      "DateTime": "2026:06:01 09:30:00",
+      "DateTimeOriginal": "2026:06:01 09:30:00",
+      "OffsetTimeOriginal": "+01:00"
+    },
+    "icc": true,
+    "chroma": "4:4:4"
+  },
+  "crop+rotate90": {
+    "width": 720,
+    "height": 800,
+    "bytes": 136293,
+    "exif": {
+      "Make": "Fake",
+      "Model": "Camera",
+      "Software": "editor.photos.by.vincent.mahn.ke",
+      "DateTime": "2026:06:01 09:30:00",
+      "DateTimeOriginal": "2026:06:01 09:30:00",
+      "OffsetTimeOriginal": "+01:00"
+    },
+    "icc": true,
+    "chroma": "4:4:4"
+  },
+  "filter-mono": {
+    "width": 1600,
+    "height": 1200,
+    "bytes": 545564,
+    "exif": {
+      "Make": "Fake",
+      "Model": "Camera",
+      "Software": "editor.photos.by.vincent.mahn.ke",
+      "DateTime": "2026:06:01 09:30:00",
+      "DateTimeOriginal": "2026:06:01 09:30:00",
+      "OffsetTimeOriginal": "+01:00"
+    },
+    "icc": true,
+    "chroma": "4:4:4"
+  },
+  "filter-learned-vivid": {
+    "width": 1600,
+    "height": 1200,
+    "bytes": 571182,
+    "exif": {
+      "Make": "Fake",
+      "Model": "Camera",
+      "Software": "editor.photos.by.vincent.mahn.ke",
+      "DateTime": "2026:06:01 09:30:00",
+      "DateTimeOriginal": "2026:06:01 09:30:00",
+      "OffsetTimeOriginal": "+01:00"
+    },
+    "icc": true,
+    "chroma": "4:4:4"
+  },
+  "advanced-curves": {
+    "width": 1600,
+    "height": 1200,
+    "bytes": 932518,
+    "exif": {
+      "Make": "Fake",
+      "Model": "Camera",
+      "Software": "editor.photos.by.vincent.mahn.ke",
+      "DateTime": "2026:06:01 09:30:00",
+      "DateTimeOriginal": "2026:06:01 09:30:00",
+      "OffsetTimeOriginal": "+01:00"
+    },
+    "icc": true,
+    "chroma": "4:4:4"
+  },
+  "hdr+highlights": {
+    "width": 1600,
+    "height": 1200,
+    "bytes": 529023,
+    "exif": {
+      "Make": "Fake",
+      "Model": "Camera",
+      "Software": "editor.photos.by.vincent.mahn.ke",
+      "DateTime": "2026:06:01 09:30:00",
+      "DateTimeOriginal": "2026:06:01 09:30:00",
+      "OffsetTimeOriginal": "+01:00"
+    },
+    "icc": true,
+    "chroma": "4:4:4"
+  }
+}
