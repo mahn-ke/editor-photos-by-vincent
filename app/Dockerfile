@@ -3,7 +3,7 @@
 # code; the runtime image contains no Node and no server JavaScript.
 # Debian trixie because ONNX Runtime's prebuilt static library (linked by the `ort` crate) needs
 # GCC ≥ 13's libstdc++; LibRaw (dcraw_emu) and exiftool for DNGs, as in the JS image.
-FROM rust:1-trixie AS build
+FROM rust:1-trixie@sha256:a3425cc9e3be1e8aca3742fa9d3e149779c8c53f444da067f6747d5d0d6af882 AS build
 WORKDIR /src/rust
 COPY rust/ ./
 # `ort` downloads its ONNX Runtime archive (cdn.pyke.io) during the build
@@ -28,7 +28,7 @@ RUN apt-get update \
     && cargo test --release --locked --workspace \
     && touch /tmp/tests-passed
 
-FROM debian:trixie-slim AS runtime
+FROM debian:trixie-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS runtime
 # util-linux provides setpriv for the entrypoint's privilege drop
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libraw-bin libimage-exiftool-perl libstdc++6 curl ca-certificates util-linux \
