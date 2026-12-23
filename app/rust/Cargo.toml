@@ -20,7 +20,7 @@ path = "src/main.rs"
 ep-math = { path = "crates/ep-math" }
 ep-raw = { path = "crates/ep-raw" }
 ep-ml = { path = "crates/ep-ml" }
-aes-gcm = "0.10"
+aes-gcm = "0.11"
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
 base64 = "0.22"
 bytes = "1"
