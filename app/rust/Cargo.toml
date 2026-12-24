@@ -22,7 +22,7 @@ ep-raw = { path = "crates/ep-raw" }
 ep-ml = { path = "crates/ep-ml" }
 aes-gcm = "0.11"
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
-base64 = "0.22"
+base64 = "0.23"
 bytes = "1"
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 futures-util = { version = "0.3", default-features = false }
