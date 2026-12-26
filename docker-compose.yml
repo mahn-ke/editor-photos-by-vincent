@@ -1,7 +1,7 @@
 #http
 services:
   app:
-    image: ghcr.io/mahn-ke/editor-photos-by-vincent:latest@sha256:d8212b2b0627415ce123fa2bab613cdcd34e7d9540f635f0cf0b8781eb2a0b08
+    image: ghcr.io/mahn-ke/editor-photos-by-vincent:latest@sha256:8ad2871022b43aff85c65e714e1271b499fc6a35a309bb675377b547e81bf6d8
     restart: unless-stopped
     mem_limit: 3g
     ports:
