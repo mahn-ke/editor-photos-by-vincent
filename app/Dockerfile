@@ -3,7 +3,7 @@
 # code; the runtime image contains no Node and no server JavaScript.
 # Debian trixie because ONNX Runtime's prebuilt static library (linked by the `ort` crate) needs
 # GCC ≥ 13's libstdc++; LibRaw (dcraw_emu) and exiftool for DNGs, as in the JS image.
-FROM rust:1-trixie@sha256:d8efef4176c256ac3b3a94cb964ce570e37906df5a818b4e8a0993a886b5932f AS build
+FROM rust:1-trixie@sha256:6b610a3d7898d4531aee71ec90b7ac072f128c323e5719af8ff8a97fd1fbe663 AS build
 WORKDIR /src/rust
 COPY rust/ ./
 # `ort` downloads its ONNX Runtime archive (cdn.pyke.io) during the build
