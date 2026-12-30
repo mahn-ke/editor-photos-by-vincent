@@ -34,7 +34,7 @@ jpeg-encoder = "0.7"
 log = "0.4"
 rand = "0.10"
 reqwest = { version = "0.13", default-features = false, features = ["rustls-tls", "json", "multipart", "stream", "http2"] }
-resvg = { version = "0.45", default-features = false, features = ["text", "system-fonts", "memmap-fonts"] }
+resvg = { version = "0.51", default-features = false, features = ["text", "system-fonts", "memmap-fonts"] }
 rusqlite = { version = "0.37", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
